@@ -1,0 +1,45 @@
+name: rendezvous
+
+# Тестовое окружение из лабораторной работы №4: backend + PostgreSQL.
+# Контейнер frontend добавляется, когда появится React-приложение из диаграммы
+# развертывания; сейчас SPA ещё не реализовано.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rendezvous
+      POSTGRES_PASSWORD: rendezvous
+      POSTGRES_DB: rendezvous
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rendezvous -d rendezvous"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      # Зарезервировано для PostgresEventRepository (SQLAlchemy + asyncpg).
+      DATABASE_URL: postgresql+asyncpg://rendezvous:rendezvous@db:5432/rendezvous
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pgdata:
