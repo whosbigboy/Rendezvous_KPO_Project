@@ -1,0 +1,36 @@
+name: Дефект
+description: Сообщить об ошибке в приложении или пайплайне
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Описание
+      description: Что произошло и что ожидалось?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Открыть ...
+        2. Выполнить ...
+        3. Увидеть ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Окружение
+      placeholder: "Windows 11, Node 22.13, Python 3.11, ветка main"
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи и скриншоты
+      render: shell
+    validations:
+      required: false
