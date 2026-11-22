@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "stage": "M4-release",
-  "measuredAt": "2026-11-22T20:20:02.942Z",
-  "commit": "a9f06e8",
+  "measuredAt": "2026-11-22T20:22:43.161Z",
+  "commit": "38d1c11",
   "branch": "main",
   "code": {
     "sourceFiles": 15,
@@ -120,38 +120,39 @@
     "total": 32,
     "passed": 32,
     "failed": 0,
-    "durationMs": 2112,
+    "durationMs": 2002,
     "ts": {
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "durationMs": 957
+      "durationMs": 619
     },
     "python": {
       "total": 26,
       "passed": 26,
       "failed": 0,
-      "durationMs": 1155
+      "durationMs": 1383
     }
   },
   "git": {
     "branch": "main",
-    "headCommit": "a9f06e8",
-    "commits": 18,
-    "mergeCommits": 4,
-    "mergedBranches": 4,
+    "headCommit": "38d1c11",
+    "commits": 20,
+    "mergeCommits": 5,
+    "mergedBranches": 5,
     "mergedBranchNames": [
+      "docs/lab5-report",
       "chore/dev-experience",
       "feat/metrics",
       "test/backend-quality",
       "ci/quality-gates"
     ],
-    "commitsPerDay": 18,
+    "commitsPerDay": 20,
     "commitsPerWeek": null,
     "historySpanDays": 0,
-    "averageCommitLines": 203,
-    "maxCommitLines": 1164,
-    "averageBranchLifetimeHours": 0.06
+    "averageCommitLines": 290,
+    "maxCommitLines": 2142,
+    "averageBranchLifetimeHours": 0.09
   },
   "review": {
     "openPullRequests": null,
@@ -164,31 +165,31 @@
     "successRatePct": 100,
     "averageDurationMs": null,
     "lastConclusion": null,
-    "durationMs": 19014,
+    "durationMs": 14819,
     "steps": [
       {
         "name": "eslint",
-        "durationMs": 4868,
+        "durationMs": 3514,
         "status": "passed"
       },
       {
         "name": "prettier",
-        "durationMs": 2652,
+        "durationMs": 1686,
         "status": "passed"
       },
       {
         "name": "vitest",
-        "durationMs": 3578,
+        "durationMs": 2193,
         "status": "passed"
       },
       {
         "name": "tsc",
-        "durationMs": 2821,
+        "durationMs": 1865,
         "status": "passed"
       },
       {
         "name": "backend",
-        "durationMs": 5095,
+        "durationMs": 5561,
         "status": "passed"
       }
     ]

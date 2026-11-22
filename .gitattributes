@@ -1,0 +1,11 @@
+# Единые переводы строк: в репозитории и в рабочей копии — LF.
+# Это снимает расхождение между Prettier (endOfLine: lf) и Windows-чекаутом.
+* text=auto eol=lf
+
+# Бинарные и сгенерированные файлы не трогаем.
+*.png binary
+*.jpg binary
+*.ico binary
+*.docx binary
+*.pdf binary
+package-lock.json -diff linguist-generated=true
