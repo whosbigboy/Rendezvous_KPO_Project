@@ -11,7 +11,10 @@ export default tseslint.config(
       globals: {
         console: "readonly",
         module: "readonly",
-        crypto: "readonly"
+        crypto: "readonly",
+        process: "readonly",
+        Buffer: "readonly",
+        URL: "readonly"
       }
     }
   },

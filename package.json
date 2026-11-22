@@ -13,6 +13,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "metrics": "node scripts/collect-metrics.mjs",
+    "metrics:summary": "node scripts/metrics/summary.mjs reports/metrics.json",
+    "commitlint:range": "bash scripts/ci/commitlint-range.sh",
     "prepare": "husky"
   },
   "engines": {
