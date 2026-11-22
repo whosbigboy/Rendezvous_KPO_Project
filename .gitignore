@@ -3,6 +3,7 @@ dist/
 *.tsbuildinfo
 coverage/
 reports/
+.stages/
 .env
 .env.*
 !.env.example
