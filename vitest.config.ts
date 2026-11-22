@@ -1,7 +1,14 @@
+import { mkdirSync } from "node:fs";
+
 import { defineConfig } from "vitest/config";
+
+// JSON-отчёт нужен сборщику метрик (количество и длительность тестов).
+mkdirSync("reports", { recursive: true });
 
 export default defineConfig({
   test: {
+    reporters: ["default", "json"],
+    outputFile: { json: "reports/vitest.json" },
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary", "html"],

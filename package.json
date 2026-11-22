@@ -12,6 +12,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:backend": "node scripts/run-backend-tests.mjs",
+    "quality": "node scripts/quality.mjs",
     "metrics": "node scripts/collect-metrics.mjs",
     "metrics:summary": "node scripts/metrics/summary.mjs reports/metrics.json",
     "commitlint:range": "bash scripts/ci/commitlint-range.sh",

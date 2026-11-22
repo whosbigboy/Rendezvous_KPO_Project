@@ -14,7 +14,8 @@ export default tseslint.config(
         crypto: "readonly",
         process: "readonly",
         Buffer: "readonly",
-        URL: "readonly"
+        URL: "readonly",
+        fetch: "readonly"
       }
     }
   },
