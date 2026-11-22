@@ -14,28 +14,26 @@ const LABELS = {
   stage: "Этап",
   commit: "Коммит",
   branch: "Ветка",
-  sourceFiles: "Исходных файлов",
-  sourceLines: "Строк кода",
-  testFiles: "Тестовых файлов",
-  estimatedCyclomaticComplexity: "Цикломатическая сложность (суммарно)",
-  lintErrors: "Ошибок линтера",
-  lintWarnings: "Предупреждений линтера",
-  coverageLinesPercent: "Покрытие строк, %",
-  commitCount: "Коммитов",
+  "code.sourceFiles": "Исходных файлов",
+  "code.sourceLines": "Строк кода",
+  "code.testFiles": "Тестовых файлов",
+  "code.testLines": "Строк тестов",
   "static.eslintErrors": "Ошибки ESLint",
   "static.eslintWarnings": "Предупреждения ESLint",
   "static.ruffViolations": "Замечания Ruff",
+  "static.defectCount": "Всего дефектов",
   "static.defectsPerKloc": "Плотность дефектов на 1000 строк",
   "static.cyclomatic.total": "Цикломатическая сложность (суммарно)",
   "static.cyclomatic.average": "Средняя сложность функции",
   "static.cyclomatic.max": "Максимальная сложность функции",
   "static.cyclomatic.functions": "Проанализировано функций",
-  "coverage.ts.linesPct": "Покрытие строк TS, %",
-  "coverage.ts.branchesPct": "Покрытие ветвлений TS, %",
-  "coverage.python.linesPct": "Покрытие строк Python, %",
-  "coverage.python.branchesPct": "Покрытие ветвлений Python, %",
+  "static.cyclomatic.perKloc": "Сложность на 1000 строк",
   "coverage.linesPct": "Покрытие строк (всего), %",
   "coverage.branchesPct": "Покрытие ветвлений (всего), %",
+  "coverage.ts.linesPct": "Покрытие строк TypeScript, %",
+  "coverage.ts.branchesPct": "Покрытие ветвлений TypeScript, %",
+  "coverage.python.linesPct": "Покрытие строк Python, %",
+  "coverage.python.branchesPct": "Покрытие ветвлений Python, %",
   "tests.total": "Всего тестов",
   "tests.passed": "Пройдено тестов",
   "tests.failed": "Упало тестов",
@@ -44,10 +42,13 @@ const LABELS = {
   "tests.python.total": "Тестов Python",
   "git.commits": "Коммитов в репозитории",
   "git.mergeCommits": "Merge-коммитов",
+  "git.mergedBranches": "Слитых веток",
+  "git.commitsPerDay": "Коммитов в день",
   "git.commitsPerWeek": "Коммитов в неделю",
+  "git.historySpanDays": "История репозитория, дней",
   "git.averageCommitLines": "Средний размер коммита, строк",
+  "git.maxCommitLines": "Максимальный размер коммита, строк",
   "git.averageBranchLifetimeHours": "Среднее время жизни ветки, ч",
-  "git.branchesMerged": "Слитых веток",
   "review.openPullRequests": "Открытых pull request",
   "review.mergedPullRequests": "Слитых pull request",
   "review.closedPullRequests": "Закрытых pull request",
@@ -80,10 +81,28 @@ console.log("| Метрика | Значение |");
 console.log("| --- | --- |");
 
 for (const [key, value] of rows) {
-  const label = LABELS[key];
   const formatted =
     value === null || value === undefined ? "—" : (FORMATTERS[key] ?? String)(value);
-  console.log(`| ${label} | ${formatted} |`);
+  console.log(`| ${LABELS[key]} | ${formatted} |`);
+}
+
+const historyPath = "reports/metrics-history.json";
+if (existsSync(historyPath)) {
+  const history = JSON.parse(readFileSync(historyPath, "utf8"));
+  if (Array.isArray(history) && history.length > 1) {
+    console.log("");
+    console.log("## Динамика по этапам");
+    console.log("");
+    console.log(
+      "| Этап | Коммит | Строк | Тестов | Покрытие строк | Покрытие ветвей | Дефектов | Порог |"
+    );
+    console.log("| --- | --- | --- | --- | --- | --- | --- | --- |");
+    for (const entry of history) {
+      console.log(
+        `| ${entry.stage} | ${entry.commit} | ${entry.code.sourceLines} | ${entry.tests.total} | ${entry.coverage.linesPct}% | ${entry.coverage.branchesPct}% | ${entry.static.defectsPerKloc} | ${entry.qualityGate.passed ? "✅" : "❌"} |`
+      );
+    }
+  }
 }
 
 console.log("");
