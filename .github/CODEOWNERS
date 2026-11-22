@@ -1,0 +1,6 @@
+# Владелец репозитория проверяет изменения в критичных каталогах.
+* @whosbigboy
+
+/.github/ @whosbigboy
+/backend/app/ @whosbigboy
+/scripts/ @whosbigboy
