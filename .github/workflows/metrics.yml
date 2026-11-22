@@ -1,0 +1,43 @@
+name: Metrics snapshot
+
+# Периодический снимок метрик: позволяет строить тренд качества между этапами
+# разработки, даже если в репозитории не было новых коммитов.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+jobs:
+  snapshot:
+    name: Collect metrics
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - name: ESLint report
+        run: npm run lint:report
+      - name: Tests with coverage
+        run: npm run test:coverage
+      - name: Collect metrics
+        env:
+          STAGE: weekly-snapshot
+        run: npm run metrics
+      - name: Job summary
+        run: node scripts/metrics/summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: metrics-snapshot-${{ github.run_number }}
+          path: |
+            reports/
+            coverage/

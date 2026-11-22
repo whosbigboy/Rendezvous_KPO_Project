@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: "20"
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install dependencies
+        run: npm ci
+      - name: Quality gate before publishing
+        run: |
+          npm run lint
+          npm run format:check
+          npm run test:coverage
+          npm run build
+      - name: Backend quality gate
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          ruff check app tests
+          ruff format --check app tests
+          pytest --cov=app --cov-branch --cov-report=term-missing
+
+      - name: Prepare release artifacts
+        run: |
+          mkdir -p release-artifacts
+          git archive --format=tar.gz --prefix="rendezvous-${GITHUB_REF_NAME}/" \
+            --output="release-artifacts/rendezvous-${GITHUB_REF_NAME}-source.tar.gz" \
+            "${GITHUB_REF_NAME}"
+          (cd dist && zip --recurse-paths "../release-artifacts/rendezvous-${GITHUB_REF_NAME}-build.zip" .)
+          cp reports/metrics.json "release-artifacts/metrics-${GITHUB_REF_NAME}.json" 2>/dev/null || true
+
+      - name: Generate release notes
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME}" > release-notes.md
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.ref_name }}
+          path: |
+            release-artifacts/
+            release-notes.md
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md \
+            --verify-tag \
+            release-artifacts/*
