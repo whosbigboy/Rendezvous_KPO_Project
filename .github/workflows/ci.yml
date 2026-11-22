@@ -96,6 +96,8 @@ jobs:
           ruff check app tests --output-format=json --output-file=../reports/ruff.json
       - name: Ruff format check
         run: ruff format --check app tests
+      - name: Cyclomatic complexity with Radon
+        run: radon cc app -j -O ../reports/complexity-python.json
       - name: Pytest with coverage
         run: |
           mkdir -p ../reports
@@ -201,6 +203,7 @@ jobs:
         env:
           CI: "true"
           STAGE: ${{ github.event_name }}-${{ github.ref_name }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run metrics
       - name: Publish metrics to job summary
         run: node scripts/metrics/summary.mjs >> "$GITHUB_STEP_SUMMARY"
