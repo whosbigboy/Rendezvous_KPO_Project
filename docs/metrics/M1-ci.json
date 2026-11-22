@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 2,
+  "stage": "M1-ci",
+  "measuredAt": "2026-11-22T20:17:09.105Z",
+  "commit": "80ff9e9",
+  "branch": "HEAD",
+  "code": {
+    "sourceFiles": 14,
+    "sourceLines": 279,
+    "testFiles": 2,
+    "testLines": 135,
+    "typescript": {
+      "files": 1,
+      "lines": 95
+    },
+    "python": {
+      "files": 13,
+      "lines": 184
+    }
+  },
+  "static": {
+    "eslintErrors": 0,
+    "eslintWarnings": 0,
+    "ruffViolations": 0,
+    "defectCount": 0,
+    "defectsPerKloc": 0,
+    "cyclomatic": {
+      "functions": 31,
+      "total": 59,
+      "max": 6,
+      "average": 1.9,
+      "perKloc": 211.5
+    },
+    "cyclomaticTs": {
+      "language": "ts",
+      "functions": 7,
+      "total": 20,
+      "max": 6,
+      "average": 2.86,
+      "worst": [
+        {
+          "function": "create",
+          "file": "src/domain/events.ts",
+          "complexity": 6
+        },
+        {
+          "function": "register",
+          "file": "src/domain/events.ts",
+          "complexity": 5
+        },
+        {
+          "function": "publish",
+          "file": "src/domain/events.ts",
+          "complexity": 3
+        },
+        {
+          "function": "cancel",
+          "file": "src/domain/events.ts",
+          "complexity": 2
+        },
+        {
+          "function": "requireEvent",
+          "file": "src/domain/events.ts",
+          "complexity": 2
+        }
+      ]
+    },
+    "cyclomaticPython": {
+      "language": "python",
+      "functions": 24,
+      "total": 39,
+      "max": 5,
+      "average": 1.63,
+      "worst": [
+        {
+          "function": "register",
+          "file": "app/services/event_service.py",
+          "complexity": 5
+        },
+        {
+          "function": "list_published",
+          "file": "app/repositories/event_repository.py",
+          "complexity": 3
+        },
+        {
+          "function": "handle_domain_error",
+          "file": "app/api/controllers/events.py",
+          "complexity": 2
+        },
+        {
+          "function": "create_event",
+          "file": "app/api/controllers/events.py",
+          "complexity": 2
+        },
+        {
+          "function": "publish_event",
+          "file": "app/api/controllers/events.py",
+          "complexity": 2
+        }
+      ]
+    }
+  },
+  "coverage": {
+    "linesPct": 89.22,
+    "branchesPct": 77.78,
+    "ts": {
+      "linesPct": 100,
+      "statementsPct": 100,
+      "functionsPct": 100,
+      "branchesPct": 97.05
+    },
+    "python": {
+      "linesPct": 83.87,
+      "statementsPct": 83.87,
+      "functionsPct": null,
+      "branchesPct": 45
+    }
+  },
+  "tests": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "durationMs": 1665,
+    "ts": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "durationMs": 531
+    },
+    "python": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "durationMs": 1134
+    }
+  },
+  "git": {
+    "branch": "HEAD",
+    "headCommit": "80ff9e9",
+    "commits": 7,
+    "mergeCommits": 1,
+    "mergedBranches": 1,
+    "mergedBranchNames": [
+      "ci/quality-gates"
+    ],
+    "commitsPerDay": 7,
+    "commitsPerWeek": null,
+    "historySpanDays": 0,
+    "averageCommitLines": 264,
+    "maxCommitLines": 1164,
+    "averageBranchLifetimeHours": 0.07
+  },
+  "review": {
+    "openPullRequests": null,
+    "mergedPullRequests": null,
+    "closedPullRequests": null,
+    "total": null
+  },
+  "pipeline": {
+    "runs": null,
+    "successRatePct": null,
+    "averageDurationMs": null,
+    "lastConclusion": null,
+    "durationMs": null,
+    "steps": null
+  },
+  "qualityGate": {
+    "passed": true,
+    "checks": {
+      "lint": true,
+      "tests": true,
+      "lineCoverage": true,
+      "branchCoverage": true
+    }
+  }
+}
