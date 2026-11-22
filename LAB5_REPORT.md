@@ -524,7 +524,8 @@ npm run metrics:summary             # таблица в Markdown
 
 ### 7.3. Текущие значения
 
-Снимок `docs/metrics/M4-release.json` (команда `npm run quality`):
+Снимок `docs/metrics/M4-release.json` (команда `npm run quality`, 20 коммитов
+на момент замера):
 
 | Метрика                                  | Значение                    |
 | ---------------------------------------- | --------------------------- |
