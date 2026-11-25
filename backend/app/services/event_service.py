@@ -3,30 +3,24 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from app.models.event import Event, EventStatus
+from app.models.user import User, UserRole
+from app.repositories.booking_repository import BookingRepository
 from app.repositories.event_repository import EventRepository
 from app.schemas.event import CreateEventRequest, UpdateEventRequest
-
-
-class EventDomainError(Exception):
-    """Базовое исключение предметной области мероприятия."""
-
-
-class EventNotFoundError(EventDomainError):
-    pass
-
-
-class EventRuleError(EventDomainError):
-    pass
+from app.services.errors import AccessDeniedError, ConflictError, NotFoundError
 
 
 class EventService:
-    def __init__(self, repository: EventRepository) -> None:
+    def __init__(self, repository: EventRepository, bookings: BookingRepository) -> None:
         self._repository = repository
+        self._bookings = bookings
 
-    def create(self, data: CreateEventRequest) -> Event:
+    def create(self, organizer: User, data: CreateEventRequest) -> Event:
+        if organizer.role is not UserRole.ORGANIZER:
+            raise AccessDeniedError("Only organizers can create events")
         self._ensure_future(data.starts_at)
         event = Event(
-            organizer_id=data.organizer_id.strip(),
+            organizer_id=organizer.id,
             title=data.title.strip(),
             description=data.description.strip(),
             event_type=data.event_type.strip(),
@@ -37,54 +31,44 @@ class EventService:
         )
         return self._repository.add(event)
 
-    def update(self, event_id: UUID, organizer_id: str, data: UpdateEventRequest) -> Event:
-        event = self._get(event_id)
-        self._check_organizer(event, organizer_id)
+    def update(self, event_id: UUID, actor: User, data: UpdateEventRequest) -> Event:
+        event = self._get_owned(event_id, actor)
         if event.status is EventStatus.CANCELLED:
-            raise EventRuleError("Cancelled event cannot be edited")
+            raise ConflictError("Cancelled event cannot be edited")
 
         changes = data.model_dump(exclude_unset=True, exclude_none=True)
         starts_at = changes.get("starts_at")
         if starts_at is not None:
             self._ensure_future(starts_at)
         capacity = changes.get("capacity")
-        if capacity is not None and capacity < len(event.participant_ids):
-            raise EventRuleError("Capacity cannot be lower than the number of participants")
+        if capacity is not None and capacity < self._bookings.count_active(event.id):
+            raise ConflictError("Capacity cannot be lower than the number of bookings")
 
         updated = replace(event, **changes)
         return self._repository.save(updated)
 
-    def publish(self, event_id: UUID, organizer_id: str) -> Event:
-        event = self._get(event_id)
-        self._check_organizer(event, organizer_id)
+    def publish(self, event_id: UUID, actor: User) -> Event:
+        event = self._get_owned(event_id, actor)
         if event.status is EventStatus.CANCELLED:
-            raise EventRuleError("Cancelled event cannot be published")
+            raise ConflictError("Cancelled event cannot be published")
         return self._repository.save(replace(event, status=EventStatus.PUBLISHED))
 
-    def register(self, event_id: UUID, user_id: str) -> Event:
-        event = self._get(event_id)
-        if event.status is not EventStatus.PUBLISHED:
-            raise EventRuleError("Only published events accept registrations")
-        user_id = user_id.strip()
-        if not user_id:
-            raise EventRuleError("User is required")
-        if user_id in event.participant_ids:
-            raise EventRuleError("User is already registered")
-        if len(event.participant_ids) >= event.capacity:
-            raise EventRuleError("Event capacity has been reached")
-        return self._repository.save(
-            replace(event, participant_ids=[*event.participant_ids, user_id])
-        )
-
-    def cancel(self, event_id: UUID, organizer_id: str) -> Event:
-        event = self._get(event_id)
-        self._check_organizer(event, organizer_id)
+    def cancel(self, event_id: UUID, actor: User) -> Event:
+        event = self._get_owned(event_id, actor)
         if event.status is EventStatus.CANCELLED:
-            raise EventRuleError("Event is already cancelled")
+            raise ConflictError("Event is already cancelled")
         return self._repository.save(replace(event, status=EventStatus.CANCELLED))
 
     def get(self, event_id: UUID) -> Event:
         return self._get(event_id)
+
+    def list_by_organizer(self, organizer_id: UUID) -> list[Event]:
+        """Публичный профиль организатора показывает только опубликованное."""
+        return [
+            event
+            for event in self._repository.list_by_organizer(organizer_id)
+            if event.status is EventStatus.PUBLISHED
+        ]
 
     def search(
         self,
@@ -110,13 +94,16 @@ class EventService:
             ]
         return sorted(events, key=lambda event: event.starts_at)
 
-    def list_published(self) -> list[Event]:
-        return self._repository.list_published()
-
     def _get(self, event_id: UUID) -> Event:
         event = self._repository.get(event_id)
         if event is None:
-            raise EventNotFoundError("Event not found")
+            raise NotFoundError("Event not found")
+        return event
+
+    def _get_owned(self, event_id: UUID, actor: User) -> Event:
+        event = self._get(event_id)
+        if event.organizer_id != actor.id:
+            raise AccessDeniedError("Only the organizer can change this event")
         return event
 
     @staticmethod
@@ -124,9 +111,4 @@ class EventService:
         if starts_at.tzinfo is None:
             starts_at = starts_at.replace(tzinfo=UTC)
         if starts_at <= datetime.now(UTC):
-            raise EventRuleError("Event must start in the future")
-
-    @staticmethod
-    def _check_organizer(event: Event, organizer_id: str) -> None:
-        if event.organizer_id != organizer_id.strip():
-            raise EventRuleError("Only the organizer can change this event")
+            raise ConflictError("Event must start in the future")
