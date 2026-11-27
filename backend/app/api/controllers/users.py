@@ -1,0 +1,118 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, status
+
+from app.api.dependencies import (
+    get_booking_repository,
+    get_booking_service,
+    get_current_user,
+    get_event_repository,
+    get_event_service,
+    get_subscription_service,
+    get_user_repository,
+)
+from app.api.presenters import event_to_response
+from app.models.user import User
+from app.repositories.booking_repository import BookingRepository
+from app.repositories.event_repository import EventRepository
+from app.repositories.user_repository import UserRepository
+from app.schemas.booking import BookingResponse, MyBookingResponse
+from app.schemas.event import EventResponse
+from app.schemas.subscription import SubscriptionResponse
+from app.schemas.user import UserPublicResponse, UserResponse
+from app.services.booking_service import BookingService
+from app.services.errors import NotFoundError
+from app.services.event_service import EventService
+from app.services.subscription_service import SubscriptionService
+
+router = APIRouter(prefix="/users", tags=["users"])
+
+
+@router.get("/me", response_model=UserResponse)
+def read_me(user: Annotated[User, Depends(get_current_user)]) -> UserResponse:
+    return UserResponse.model_validate(user)
+
+
+@router.get("/me/bookings", response_model=list[MyBookingResponse])
+def my_bookings(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[BookingService, Depends(get_booking_service)],
+    events: Annotated[EventRepository, Depends(get_event_repository)],
+    bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
+) -> list[MyBookingResponse]:
+    items: list[MyBookingResponse] = []
+    for booking in service.list_for_user(user.id):
+        event = events.get(booking.event_id)
+        if event is None:
+            continue
+        items.append(
+            MyBookingResponse(
+                booking=BookingResponse.model_validate(booking),
+                event=event_to_response(event, bookings.count_active(event.id)),
+            )
+        )
+    return items
+
+
+@router.get("/me/subscriptions", response_model=list[SubscriptionResponse])
+def my_subscriptions(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[SubscriptionService, Depends(get_subscription_service)],
+) -> list[SubscriptionResponse]:
+    return [
+        SubscriptionResponse(
+            organizer=UserPublicResponse.model_validate(organizer),
+            created_at=subscription.created_at,
+        )
+        for subscription, organizer in service.list_for_follower(user.id)
+    ]
+
+
+@router.get("/me/followers", response_model=list[UserPublicResponse])
+def my_followers(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[SubscriptionService, Depends(get_subscription_service)],
+) -> list[UserPublicResponse]:
+    return [UserPublicResponse.model_validate(follower) for follower in service.followers(user.id)]
+
+
+@router.get("/{user_id}", response_model=UserPublicResponse)
+def public_profile(
+    user_id: UUID,
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+) -> UserPublicResponse:
+    user = users.get(user_id)
+    if user is None:
+        raise NotFoundError("User not found")
+    return UserPublicResponse.model_validate(user)
+
+
+@router.get("/{user_id}/events", response_model=list[EventResponse])
+def organizer_events(
+    user_id: UUID,
+    service: Annotated[EventService, Depends(get_event_service)],
+    bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
+) -> list[EventResponse]:
+    return [
+        event_to_response(event, bookings.count_active(event.id))
+        for event in service.list_by_organizer(user_id)
+    ]
+
+
+@router.put("/{user_id}/subscription", status_code=status.HTTP_204_NO_CONTENT)
+def subscribe(
+    user_id: UUID,
+    follower: Annotated[User, Depends(get_current_user)],
+    service: Annotated[SubscriptionService, Depends(get_subscription_service)],
+) -> None:
+    service.subscribe(follower.id, user_id)
+
+
+@router.delete("/{user_id}/subscription", status_code=status.HTTP_204_NO_CONTENT)
+def unsubscribe(
+    user_id: UUID,
+    follower: Annotated[User, Depends(get_current_user)],
+    service: Annotated[SubscriptionService, Depends(get_subscription_service)],
+) -> None:
+    service.unsubscribe(follower.id, user_id)
