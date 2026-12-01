@@ -21,6 +21,7 @@
 | Слой            | Технологии                                                          |
 | --------------- | ------------------------------------------------------------------- |
 | Backend         | Python 3.11, FastAPI, Pydantic v2, Uvicorn                          |
+| Аутентификация  | JWT (HS256), PBKDF2-HMAC-SHA256, HTTP Bearer                        |
 | Домен и утилиты | TypeScript 5.8, Node.js 20+                                         |
 | Тесты           | pytest, pytest-cov, Vitest (V8 coverage)                            |
 | Качество кода   | Ruff, ESLint 9, Prettier, commitlint, husky                         |
@@ -94,19 +95,36 @@ docker compose up --build   # backend на :8000 + PostgreSQL
 
 ## API (текущее состояние)
 
-| Метод   | Путь                             | Назначение                                                           |
-| ------- | -------------------------------- | -------------------------------------------------------------------- |
-| `GET`   | `/health`                        | проверка живости                                                     |
-| `POST`  | `/api/events`                    | создание мероприятия                                                 |
-| `GET`   | `/api/events`                    | афиша с фильтрами `event_type`, `starts_after`, `starts_before`, `q` |
-| `GET`   | `/api/events/{id}`               | карточка мероприятия                                                 |
-| `PATCH` | `/api/events/{id}`               | частичное редактирование (заголовок `Organizer-Id`)                  |
-| `POST`  | `/api/events/{id}/publish`       | публикация (заголовок `Organizer-Id`)                                |
-| `POST`  | `/api/events/{id}/cancel`        | отмена (заголовок `Organizer-Id`)                                    |
-| `POST`  | `/api/events/{id}/registrations` | бронирование места                                                   |
+Роли: `user` — просмотр, бронирование, подписки; `organizer` — дополнительно
+создание и ведение мероприятий. Защищённые эндпоинты ожидают заголовок
+`Authorization: Bearer <token>`, который выдают `/api/auth/register` и
+`/api/auth/login`.
 
-Полный функционал из ЛР4 (пользователи, лайки, подписки, уведомления, React-SPA)
-описан в разделе 7 отчёта вместе с планом реализации.
+| Метод    | Путь                            | Доступ      | Назначение                                                           |
+| -------- | ------------------------------- | ----------- | -------------------------------------------------------------------- |
+| `GET`    | `/health`                       | —           | проверка живости                                                     |
+| `POST`   | `/api/auth/register`            | —           | регистрация, выдача JWT                                              |
+| `POST`   | `/api/auth/login`               | —           | вход по e-mail и паролю                                              |
+| `GET`    | `/api/users/me`                 | токен       | профиль текущего пользователя                                        |
+| `GET`    | `/api/users/{id}`               | —           | публичный профиль                                                    |
+| `GET`    | `/api/users/{id}/events`        | —           | опубликованные мероприятия организатора                              |
+| `PUT`    | `/api/users/{id}/subscription`  | токен       | подписка на организатора                                             |
+| `DELETE` | `/api/users/{id}/subscription`  | токен       | отписка                                                              |
+| `GET`    | `/api/users/me/subscriptions`   | токен       | мои подписки                                                         |
+| `GET`    | `/api/users/me/followers`       | токен       | мои подписчики                                                       |
+| `GET`    | `/api/users/me/bookings`        | токен       | мои брони с карточками мероприятий                                   |
+| `GET`    | `/api/events`                   | —           | афиша с фильтрами `event_type`, `starts_after`, `starts_before`, `q` |
+| `GET`    | `/api/events/{id}`              | —           | карточка мероприятия со свободными местами                           |
+| `POST`   | `/api/events`                   | организатор | создание мероприятия                                                 |
+| `PATCH`  | `/api/events/{id}`              | владелец    | частичное редактирование                                             |
+| `POST`   | `/api/events/{id}/publish`      | владелец    | публикация                                                           |
+| `POST`   | `/api/events/{id}/cancel`       | владелец    | отмена                                                               |
+| `POST`   | `/api/events/{id}/bookings`     | токен       | бронирование места                                                   |
+| `DELETE` | `/api/events/{id}/bookings/me`  | токен       | отмена своей брони                                                   |
+| `GET`    | `/api/events/{id}/participants` | владелец    | список участников                                                    |
+
+Лайки, уведомления и React-SPA остаются следующими этапами — план приведён
+в разделе 8 отчёта `LAB5_REPORT.md`.
 
 ## Метрики
 
