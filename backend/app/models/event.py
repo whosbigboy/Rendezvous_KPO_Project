@@ -14,11 +14,12 @@ class EventStatus(StrEnum):
 class Event:
     """Доменная сущность мероприятия.
 
-    Это не HTTP-схема и не строка базы данных: объект не знает о FastAPI,
-    Pydantic и SQL. Цена указана в целых рублях, 0 — бесплатный вход.
+    Объект не знает о FastAPI, Pydantic и SQL. Цена указана в целых рублях,
+    0 — бесплатный вход. Организатор — идентификатор пользователя, а число
+    занятых мест считается по активным броням, а не хранится в событии.
     """
 
-    organizer_id: str
+    organizer_id: UUID
     title: str
     starts_at: datetime
     capacity: int
@@ -28,4 +29,4 @@ class Event:
     price: int = 0
     id: UUID = field(default_factory=uuid4)
     status: EventStatus = EventStatus.DRAFT
-    participant_ids: list[str] = field(default_factory=list)
+    created_at: datetime = field(default_factory=datetime.now)

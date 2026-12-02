@@ -1,22 +1,39 @@
 from collections.abc import Iterator
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.dependencies import get_event_repository
+from app.api.dependencies import (
+    get_booking_repository,
+    get_event_repository,
+    get_subscription_repository,
+    get_user_repository,
+)
 from app.main import app
+from app.repositories.booking_repository import InMemoryBookingRepository
 from app.repositories.event_repository import InMemoryEventRepository
+from app.repositories.subscription_repository import InMemorySubscriptionRepository
+from app.repositories.user_repository import InMemoryUserRepository
 
 
 @pytest.fixture
-def repository() -> InMemoryEventRepository:
-    """Свежее хранилище на каждый тест: тесты не зависят от порядка запуска."""
-    return InMemoryEventRepository()
+def repositories() -> SimpleNamespace:
+    """Свежие хранилища на каждый тест: тесты не зависят от порядка запуска."""
+    return SimpleNamespace(
+        events=InMemoryEventRepository(),
+        users=InMemoryUserRepository(),
+        bookings=InMemoryBookingRepository(),
+        subscriptions=InMemorySubscriptionRepository(),
+    )
 
 
 @pytest.fixture
-def client(repository: InMemoryEventRepository) -> Iterator[TestClient]:
-    app.dependency_overrides[get_event_repository] = lambda: repository
+def client(repositories: SimpleNamespace) -> Iterator[TestClient]:
+    app.dependency_overrides[get_event_repository] = lambda: repositories.events
+    app.dependency_overrides[get_user_repository] = lambda: repositories.users
+    app.dependency_overrides[get_booking_repository] = lambda: repositories.bookings
+    app.dependency_overrides[get_subscription_repository] = lambda: repositories.subscriptions
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
