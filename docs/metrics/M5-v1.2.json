@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 2,
+  "stage": "M5-v1.2",
+  "measuredAt": "2026-12-03T10:43:57.603Z",
+  "commit": "2edc04f",
+  "branch": "main",
+  "code": {
+    "sourceFiles": 34,
+    "sourceLines": 1040,
+    "testFiles": 10,
+    "testLines": 937,
+    "typescript": {
+      "files": 1,
+      "lines": 95
+    },
+    "python": {
+      "files": 33,
+      "lines": 945
+    }
+  },
+  "static": {
+    "eslintErrors": 0,
+    "eslintWarnings": 0,
+    "ruffViolations": 0,
+    "defectCount": 0,
+    "defectsPerKloc": 0,
+    "cyclomatic": {
+      "functions": 116,
+      "total": 214,
+      "max": 14,
+      "average": 1.84,
+      "perKloc": 205.8
+    },
+    "cyclomaticTs": {
+      "language": "ts",
+      "functions": 7,
+      "total": 20,
+      "max": 6,
+      "average": 2.86,
+      "worst": [
+        {
+          "function": "create",
+          "file": "src/domain/events.ts",
+          "complexity": 6
+        },
+        {
+          "function": "register",
+          "file": "src/domain/events.ts",
+          "complexity": 5
+        },
+        {
+          "function": "publish",
+          "file": "src/domain/events.ts",
+          "complexity": 3
+        },
+        {
+          "function": "cancel",
+          "file": "src/domain/events.ts",
+          "complexity": 2
+        },
+        {
+          "function": "requireEvent",
+          "file": "src/domain/events.ts",
+          "complexity": 2
+        }
+      ]
+    },
+    "cyclomaticPython": {
+      "language": "python",
+      "functions": 109,
+      "total": 194,
+      "max": 14,
+      "average": 1.78,
+      "worst": [
+        {
+          "function": "search",
+          "file": "app/services/event_service.py",
+          "complexity": 14
+        },
+        {
+          "function": "book",
+          "file": "app/services/booking_service.py",
+          "complexity": 6
+        },
+        {
+          "function": "find_active",
+          "file": "app/repositories/booking_repository.py",
+          "complexity": 5
+        },
+        {
+          "function": "list_by_event",
+          "file": "app/repositories/booking_repository.py",
+          "complexity": 5
+        },
+        {
+          "function": "list_by_user",
+          "file": "app/repositories/booking_repository.py",
+          "complexity": 5
+        }
+      ]
+    }
+  },
+  "coverage": {
+    "linesPct": 98.55,
+    "branchesPct": 82.56,
+    "ts": {
+      "linesPct": 100,
+      "statementsPct": 100,
+      "functionsPct": 100,
+      "branchesPct": 97.05
+    },
+    "python": {
+      "linesPct": 98.39,
+      "statementsPct": 98.39,
+      "functionsPct": null,
+      "branchesPct": 78.99
+    }
+  },
+  "tests": {
+    "total": 79,
+    "passed": 79,
+    "failed": 0,
+    "durationMs": 11941,
+    "ts": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "durationMs": 2069
+    },
+    "python": {
+      "total": 73,
+      "passed": 73,
+      "failed": 0,
+      "durationMs": 9872
+    }
+  },
+  "git": {
+    "branch": "main",
+    "headCommit": "2edc04f",
+    "commits": 24,
+    "mergeCommits": 5,
+    "mergedBranches": 5,
+    "mergedBranchNames": [
+      "docs/lab5-report",
+      "chore/dev-experience",
+      "feat/metrics",
+      "test/backend-quality",
+      "ci/quality-gates"
+    ],
+    "commitsPerDay": 24,
+    "commitsPerWeek": null,
+    "historySpanDays": 0,
+    "averageCommitLines": 246,
+    "maxCommitLines": 2142,
+    "averageBranchLifetimeHours": 0.09
+  },
+  "review": {
+    "openPullRequests": null,
+    "mergedPullRequests": null,
+    "closedPullRequests": null,
+    "total": null
+  },
+  "pipeline": {
+    "runs": null,
+    "successRatePct": 100,
+    "averageDurationMs": null,
+    "lastConclusion": null,
+    "durationMs": 29111,
+    "steps": [
+      {
+        "name": "eslint",
+        "durationMs": 3144,
+        "status": "passed"
+      },
+      {
+        "name": "prettier",
+        "durationMs": 2151,
+        "status": "passed"
+      },
+      {
+        "name": "vitest",
+        "durationMs": 6553,
+        "status": "passed"
+      },
+      {
+        "name": "tsc",
+        "durationMs": 2762,
+        "status": "passed"
+      },
+      {
+        "name": "backend",
+        "durationMs": 14501,
+        "status": "passed"
+      }
+    ]
+  },
+  "qualityGate": {
+    "passed": true,
+    "checks": {
+      "lint": true,
+      "tests": true,
+      "lineCoverage": true,
+      "branchCoverage": true
+    }
+  }
+}
