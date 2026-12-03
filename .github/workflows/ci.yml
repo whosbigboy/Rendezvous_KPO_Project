@@ -164,9 +164,19 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://localhost:8000/health
-          curl --fail --silent --request POST http://localhost:8000/api/events \
+          PASSWORD="$(head --bytes=24 /dev/urandom | base64)"
+          TOKEN=$(curl --fail --silent --request POST http://localhost:8000/api/auth/register \
             --header "Content-Type: application/json" \
-            --data "{\"organizer_id\":\"ci\",\"title\":\"Smoke event\",\"starts_at\":\"$(date -u --date='+1 day' +%Y-%m-%dT%H:%M:%SZ)\",\"capacity\":10}"
+            --data "{\"email\":\"ci@rendezvous.local\",\"name\":\"CI Bot\",\"password\":\"${PASSWORD}\",\"role\":\"organizer\"}" \
+            | jq --raw-output .access_token)
+          EVENT=$(curl --fail --silent --request POST http://localhost:8000/api/events \
+            --header "Authorization: Bearer ${TOKEN}" \
+            --header "Content-Type: application/json" \
+            --data "{\"title\":\"Smoke event\",\"starts_at\":\"$(date -u --date='+1 day' +%Y-%m-%dT%H:%M:%SZ)\",\"capacity\":10}" \
+            | jq --raw-output .id)
+          curl --fail --silent --request POST "http://localhost:8000/api/events/${EVENT}/publish" \
+            --header "Authorization: Bearer ${TOKEN}" > /dev/null
+          echo "Smoke event ${EVENT} is published"
       - name: Environment logs
         if: always()
         run: docker compose logs --no-color
