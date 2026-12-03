@@ -13,9 +13,11 @@ class EventRepository(Protocol):
 
     def list_published(self) -> list[Event]: ...
 
+    def list_by_organizer(self, organizer_id: UUID) -> list[Event]: ...
+
 
 class InMemoryEventRepository:
-    """Temporary adapter; replace it with a PostgreSQL implementation."""
+    """Временный адаптер; заменяется реализацией на PostgreSQL."""
 
     def __init__(self) -> None:
         self._events: dict[UUID, Event] = {}
@@ -34,4 +36,7 @@ class InMemoryEventRepository:
         return event
 
     def list_published(self) -> list[Event]:
-        return [event for event in self._events.values() if event.status.value == "published"]
+        return [event for event in self._events.values() if event.status == "published"]
+
+    def list_by_organizer(self, organizer_id: UUID) -> list[Event]:
+        return [event for event in self._events.values() if event.organizer_id == organizer_id]
