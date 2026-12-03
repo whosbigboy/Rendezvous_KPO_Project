@@ -1,7 +1,7 @@
 # Rendezvous
 
-[![CI](https://github.com/whosbigboy/------/actions/workflows/ci.yml/badge.svg)](https://github.com/whosbigboy/------/actions/workflows/ci.yml)
-[![Release](https://github.com/whosbigboy/------/actions/workflows/release.yml/badge.svg)](https://github.com/whosbigboy/------/actions/workflows/release.yml)
+[![CI](https://github.com/whosbigboy/Rendezvous_KPO_Project/actions/workflows/ci.yml/badge.svg)](https://github.com/whosbigboy/Rendezvous_KPO_Project/actions/workflows/ci.yml)
+[![Release](https://github.com/whosbigboy/Rendezvous_KPO_Project/actions/workflows/release.yml/badge.svg)](https://github.com/whosbigboy/Rendezvous_KPO_Project/actions/workflows/release.yml)
 
 Платформа для организации массовых мероприятий: организаторы публикуют события,
 посетители находят их в афише, бронируют места и подписываются на организаторов.
