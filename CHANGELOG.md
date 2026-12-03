@@ -81,4 +81,4 @@ backend-приложения.
 - Исключены из Git артефакты `__pycache__`, `.pytest_cache`, `.ruff_cache`,
   `*.egg-info`, `.coverage`.
 
-[1.0.0]: https://github.com/whosbigboy/------/releases/tag/v1.0.0
+[1.0.0]: https://github.com/whosbigboy/Rendezvous_KPO_Project/releases/tag/v1.0.0
