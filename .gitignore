@@ -26,3 +26,4 @@ backend/.pytest_cache/
 backend/.ruff_cache/
 backend/.mypy_cache/
 backend/*.egg-info/
+/.coverage
