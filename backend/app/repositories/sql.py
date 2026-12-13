@@ -102,6 +102,15 @@ class SqlUserRepository:
         row = self._session.get(UserRow, str(user_id))
         return user_to_domain(row) if row is not None else None
 
+    def save(self, user: User) -> User:
+        row = self._session.get(UserRow, str(user.id))
+        if row is None:
+            raise KeyError(user.id)
+        row.name = user.name
+        row.role = user.role.value
+        self._session.flush()
+        return user
+
     def get_by_email(self, email: str) -> User | None:
         row = self._session.scalar(select(UserRow).where(UserRow.email == email))
         return user_to_domain(row) if row is not None else None

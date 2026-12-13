@@ -18,6 +18,13 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class UpdateProfileRequest(BaseModel):
+    """Частичная правка профиля: имя и роль, остальное меняется отдельно."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    role: UserRole | None = None
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import Annotated
 from uuid import UUID
 
@@ -26,9 +27,14 @@ from app.schemas.booking import BookingResponse, MyBookingResponse
 from app.schemas.event import EventResponse
 from app.schemas.notification import NotificationResponse, UnreadCountResponse
 from app.schemas.subscription import SubscriptionResponse
-from app.schemas.user import OrganizerResponse, UserPublicResponse, UserResponse
+from app.schemas.user import (
+    OrganizerResponse,
+    UpdateProfileRequest,
+    UserPublicResponse,
+    UserResponse,
+)
 from app.services.booking_service import BookingService
-from app.services.errors import NotFoundError
+from app.services.errors import ConflictError, NotFoundError
 from app.services.event_service import EventService
 from app.services.like_service import LikeService
 from app.services.notification_service import NotificationService
@@ -40,6 +46,27 @@ router = APIRouter(prefix="/users", tags=["users"])
 @router.get("/me", response_model=UserResponse)
 def read_me(user: Annotated[User, Depends(get_current_user)]) -> UserResponse:
     return UserResponse.model_validate(user)
+
+
+@router.patch("/me", response_model=UserResponse)
+def update_me(
+    data: UpdateProfileRequest,
+    user: Annotated[User, Depends(get_current_user)],
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+    events: Annotated[EventRepository, Depends(get_event_repository)],
+) -> UserResponse:
+    """Имя меняется свободно; из организатора в посетителя — только без встреч."""
+    changes = data.model_dump(exclude_unset=True, exclude_none=True)
+    updated = user
+    if "name" in changes:
+        updated = replace(updated, name=str(changes["name"]).strip())
+    new_role = changes.get("role")
+    if new_role is not None and new_role is not user.role:
+        if new_role is UserRole.USER and events.list_by_organizer(user.id):
+            raise ConflictError("Organizer with events cannot become a visitor")
+        updated = replace(updated, role=new_role)
+    users.save(updated)
+    return UserResponse.model_validate(updated)
 
 
 @router.get("/me/bookings", response_model=list[MyBookingResponse])
