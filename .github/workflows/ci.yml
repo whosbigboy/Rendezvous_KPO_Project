@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - "feature/**"
+      - "feat/**"
       - "fix/**"
       - "ci/**"
       - "test/**"
       - "docs/**"
+      - "chore/**"
   pull_request:
     branches: [main]
   workflow_dispatch:

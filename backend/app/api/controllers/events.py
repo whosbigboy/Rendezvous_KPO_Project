@@ -4,8 +4,17 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.dependencies import get_booking_repository, get_event_service, require_organizer
+from app.api.dependencies import (
+    get_booking_repository,
+    get_current_user,
+    get_event_service,
+    get_like_service,
+    get_notification_service,
+    get_optional_user,
+    require_organizer,
+)
 from app.api.presenters import event_to_response
+from app.models.event import Event
 from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
 from app.schemas.event import (
@@ -13,15 +22,37 @@ from app.schemas.event import (
     EventResponse,
     UpdateEventRequest,
 )
+from app.schemas.like import LikeStateResponse
 from app.services.event_service import EventService
+from app.services.like_service import LikeService
+from app.services.notification_service import NotificationService
 
 router = APIRouter(prefix="/events", tags=["events"])
+
+CurrentUser = Annotated[User | None, Depends(get_optional_user)]
+
+
+def _response(
+    event: Event,
+    bookings: BookingRepository,
+    likes: LikeService,
+    viewer: User | None,
+) -> EventResponse:
+    like_count, liked_by_me = likes.state(event.id, viewer.id if viewer else None)
+    return event_to_response(
+        event,
+        bookings.count_active(event.id),
+        like_count=like_count,
+        liked_by_me=liked_by_me,
+    )
 
 
 @router.get("", response_model=list[EventResponse])
 def list_events(
     service: Annotated[EventService, Depends(get_event_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
+    likes: Annotated[LikeService, Depends(get_like_service)],
+    viewer: CurrentUser,
     event_type: Annotated[str | None, Query(description="Тип мероприятия")] = None,
     starts_after: Annotated[datetime | None, Query(description="Начало окна поиска")] = None,
     starts_before: Annotated[datetime | None, Query(description="Конец окна поиска")] = None,
@@ -33,7 +64,7 @@ def list_events(
         starts_before=starts_before,
         query=q,
     )
-    return [event_to_response(event, bookings.count_active(event.id)) for event in events]
+    return [_response(event, bookings, likes, viewer) for event in events]
 
 
 @router.get("/{event_id}", response_model=EventResponse)
@@ -41,9 +72,11 @@ def get_event(
     event_id: UUID,
     service: Annotated[EventService, Depends(get_event_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
+    likes: Annotated[LikeService, Depends(get_like_service)],
+    viewer: CurrentUser,
 ) -> EventResponse:
     event = service.get(event_id)
-    return event_to_response(event, bookings.count_active(event.id))
+    return _response(event, bookings, likes, viewer)
 
 
 @router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
@@ -63,9 +96,10 @@ def update_event(
     actor: Annotated[User, Depends(require_organizer)],
     service: Annotated[EventService, Depends(get_event_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
+    likes: Annotated[LikeService, Depends(get_like_service)],
 ) -> EventResponse:
     event = service.update(event_id, actor, data)
-    return event_to_response(event, bookings.count_active(event.id))
+    return _response(event, bookings, likes, actor)
 
 
 @router.post("/{event_id}/publish", response_model=EventResponse)
@@ -74,9 +108,12 @@ def publish_event(
     actor: Annotated[User, Depends(require_organizer)],
     service: Annotated[EventService, Depends(get_event_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
+    likes: Annotated[LikeService, Depends(get_like_service)],
+    notifications: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> EventResponse:
     event = service.publish(event_id, actor)
-    return event_to_response(event, bookings.count_active(event.id))
+    notifications.notify_published(event)
+    return _response(event, bookings, likes, actor)
 
 
 @router.post("/{event_id}/cancel", response_model=EventResponse)
@@ -85,6 +122,28 @@ def cancel_event(
     actor: Annotated[User, Depends(require_organizer)],
     service: Annotated[EventService, Depends(get_event_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
+    likes: Annotated[LikeService, Depends(get_like_service)],
 ) -> EventResponse:
     event = service.cancel(event_id, actor)
-    return event_to_response(event, bookings.count_active(event.id))
+    return _response(event, bookings, likes, actor)
+
+
+@router.put("/{event_id}/like", response_model=LikeStateResponse)
+def like_event(
+    event_id: UUID,
+    user: Annotated[User, Depends(get_current_user)],
+    likes: Annotated[LikeService, Depends(get_like_service)],
+) -> LikeStateResponse:
+    """Идемпотентно: повторный запрос не создаёт второй лайк."""
+    count, liked = likes.like(event_id, user.id)
+    return LikeStateResponse(liked=liked, like_count=count)
+
+
+@router.delete("/{event_id}/like", response_model=LikeStateResponse)
+def unlike_event(
+    event_id: UUID,
+    user: Annotated[User, Depends(get_current_user)],
+    likes: Annotated[LikeService, Depends(get_like_service)],
+) -> LikeStateResponse:
+    count, liked = likes.unlike(event_id, user.id)
+    return LikeStateResponse(liked=liked, like_count=count)

@@ -22,8 +22,9 @@ services:
     build:
       context: ./backend
     environment:
-      # Зарезервировано для PostgresEventRepository (SQLAlchemy + asyncpg).
-      DATABASE_URL: postgresql+asyncpg://rendezvous:rendezvous@db:5432/rendezvous
+      DATABASE_URL: postgresql+psycopg://rendezvous:rendezvous@db:5432/rendezvous
+    # Миграции применяются до старта: схема всегда соответствует коду.
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     ports:
       - "8000:8000"
     depends_on:

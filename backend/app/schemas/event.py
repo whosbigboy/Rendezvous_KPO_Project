@@ -43,3 +43,5 @@ class EventResponse(BaseModel):
     status: EventStatus
     booked_count: int = 0
     available_seats: int = 0
+    like_count: int = 0
+    liked_by_me: bool = False

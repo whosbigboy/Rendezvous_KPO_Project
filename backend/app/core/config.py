@@ -14,6 +14,8 @@ class Settings:
     access_token_ttl_minutes: int = int(os.getenv("ACCESS_TOKEN_TTL_MINUTES", "60"))
     token_issuer: str = "rendezvous"
     api_version: str = "1.1.0"
+    # Пустое значение — режим без базы (юнит-тесты и одиночный контейнер).
+    database_url: str = os.getenv("DATABASE_URL", "")
 
 
 settings = Settings()
