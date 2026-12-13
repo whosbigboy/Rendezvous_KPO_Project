@@ -18,6 +18,7 @@ type AuthState = {
   login: (email: string, password: string) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => void;
+  refresh: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -94,9 +95,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const refresh = useCallback(async () => {
+    const stored = tokenStore.get();
+    if (!stored) {
+      return;
+    }
+    const profile = await api<UserDto>("/users/me", { token: stored });
+    setUser(profile);
+    setToken(stored);
+  }, []);
+
   const value = useMemo<AuthState>(
-    () => ({ user, token, ready, login, register, logout }),
-    [user, token, ready, login, register, logout]
+    () => ({ user, token, ready, login, register, logout, refresh }),
+    [user, token, ready, login, register, logout, refresh]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -21,12 +21,12 @@ export function Layout() {
             Афиша
           </NavLink>
           <Link to="/#organizers">Организаторы</Link>
-          <Link to="/account?tab=created">Создать мероприятие</Link>
+          <Link to="/events/new">Создать мероприятие</Link>
         </nav>
 
         <Link to="/" className={styles.logo}>
           Rendezvous
-          <small>салон встреч</small>
+          <small>место встреч</small>
         </Link>
 
         <div className={styles.account}>
@@ -46,6 +46,9 @@ export function Layout() {
               <Link to="/account" className={styles.user}>
                 <span>{user.name}</span>
                 <span className={styles.avatar}>{initials(user.name)}</span>
+              </Link>
+              <Link to="/settings" className={styles.settings} aria-label="Настройки профиля">
+                ⚙
               </Link>
               <button type="button" className={styles.logout} onClick={logout}>
                 Выйти

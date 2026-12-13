@@ -201,3 +201,82 @@ export function useReadNotification() {
     }
   });
 }
+
+export type EventPayload = {
+  title: string;
+  description: string;
+  event_type: string;
+  starts_at: string;
+  duration_minutes: number;
+  capacity: number;
+  price: number;
+};
+
+export function useCreateEvent() {
+  const { token } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: EventPayload) =>
+      api<EventDto>("/events", { method: "POST", body: payload, token }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["events"] });
+      void client.invalidateQueries({ queryKey: ["created-events"] });
+    }
+  });
+}
+
+export function useUpdateEvent(eventId: string | undefined) {
+  const { token } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: Partial<EventPayload>) =>
+      api<EventDto>(`/events/${eventId}`, { method: "PATCH", body: payload, token }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["events"] });
+      void client.invalidateQueries({ queryKey: ["event", eventId] });
+      void client.invalidateQueries({ queryKey: ["created-events"] });
+    }
+  });
+}
+
+export function usePublishEvent() {
+  const { token } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (eventId: string) =>
+      api<EventDto>(`/events/${eventId}/publish`, { method: "POST", token }),
+    onSuccess: (_data, eventId) => {
+      void client.invalidateQueries({ queryKey: ["events"] });
+      void client.invalidateQueries({ queryKey: ["event", eventId] });
+      void client.invalidateQueries({ queryKey: ["created-events"] });
+      void client.invalidateQueries({ queryKey: ["unread"] });
+    }
+  });
+}
+
+export function useCancelEvent() {
+  const { token } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (eventId: string) =>
+      api<EventDto>(`/events/${eventId}/cancel`, { method: "POST", token }),
+    onSuccess: (_data, eventId) => {
+      void client.invalidateQueries({ queryKey: ["events"] });
+      void client.invalidateQueries({ queryKey: ["event", eventId] });
+      void client.invalidateQueries({ queryKey: ["created-events"] });
+    }
+  });
+}
+
+export function useUpdateProfile() {
+  const { token } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { name?: string; role?: "user" | "organizer" }) =>
+      api<UserDto>("/users/me", { method: "PATCH", body: payload, token }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["profile"] });
+      void client.invalidateQueries({ queryKey: ["organizer"] });
+    }
+  });
+}

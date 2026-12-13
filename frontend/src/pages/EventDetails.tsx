@@ -85,6 +85,14 @@ export function EventDetailsPage() {
             <span>{formatPrice(data.price)}</span>
           </div>
 
+          {isOwnEvent && (
+            <p style={{ margin: "0 0 14px" }}>
+              <Link to={`/events/${data.id}/edit`} className="btnPlain">
+                Редактировать мероприятие
+              </Link>
+            </p>
+          )}
+
           <div className={styles.prose}>
             {(data.description || "Организатор ещё не добавил описание.")
               .split(/\n{2,}/)

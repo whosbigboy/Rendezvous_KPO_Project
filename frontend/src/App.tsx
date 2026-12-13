@@ -5,6 +5,10 @@ import { AuthProvider } from "./auth/AuthContext";
 import { AuthModalProvider } from "./components/AuthModal";
 import { Layout } from "./components/Layout";
 import { AccountPage } from "./pages/Account";
+import { CreateEventPage } from "./pages/CreateEvent";
+import { EditEventPage } from "./pages/EditEvent";
+import { NotificationsPage } from "./pages/Notifications";
+import { SettingsPage } from "./pages/Settings";
 import { EventDetailsPage } from "./pages/EventDetails";
 import { HomePage } from "./pages/Home";
 import { OrganizerPage } from "./pages/Organizer";
@@ -28,9 +32,13 @@ export function App() {
             <Routes>
               <Route element={<Layout />}>
                 <Route index element={<HomePage />} />
+                <Route path="events/new" element={<CreateEventPage />} />
                 <Route path="events/:id" element={<EventDetailsPage />} />
+                <Route path="events/:id/edit" element={<EditEventPage />} />
                 <Route path="organizers/:id" element={<OrganizerPage />} />
                 <Route path="account" element={<AccountPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="settings" element={<SettingsPage />} />
               </Route>
             </Routes>
           </BrowserRouter>

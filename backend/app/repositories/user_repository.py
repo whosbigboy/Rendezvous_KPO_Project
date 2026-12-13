@@ -7,6 +7,8 @@ from app.models.user import User
 class UserRepository(Protocol):
     def add(self, user: User) -> User: ...
 
+    def save(self, user: User) -> User: ...
+
     def get(self, user_id: UUID) -> User | None: ...
 
     def get_by_email(self, email: str) -> User | None: ...
@@ -24,6 +26,13 @@ class InMemoryUserRepository:
     def add(self, user: User) -> User:
         if user.email in self._by_email:
             raise ValueError(f"User with email {user.email} already exists")
+        self._users[user.id] = user
+        self._by_email[user.email] = user.id
+        return user
+
+    def save(self, user: User) -> User:
+        if user.id not in self._users:
+            raise KeyError(user.id)
         self._users[user.id] = user
         self._by_email[user.email] = user.id
         return user
