@@ -5,6 +5,7 @@
 Отдельный тест прогоняет Alembic `upgrade → downgrade → upgrade`.
 """
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -21,11 +22,15 @@ from app.db.base import Base
 from app.db.tables import BookingRow
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event, EventStatus
+from app.models.like import Like
+from app.models.notification import Notification, NotificationKind
 from app.models.subscription import Subscription
 from app.models.user import User, UserRole
 from app.repositories.sql import (
     SqlBookingRepository,
     SqlEventRepository,
+    SqlLikeRepository,
+    SqlNotificationRepository,
     SqlSubscriptionRepository,
     SqlUserRepository,
 )
@@ -171,6 +176,51 @@ def test_subscription_repository_pair_is_unique(session: Session) -> None:
     repository.remove(follower.id, organizer.id)
     assert repository.get(follower.id, organizer.id) is None
     assert repository.list_by_follower(follower.id) == []
+
+
+def test_like_repository_counts_and_lists(session: Session) -> None:
+    users = SqlUserRepository(session)
+    organizer = make_user("org@example.com", UserRole.ORGANIZER)
+    visitor = make_user("visitor@example.com")
+    users.add(organizer)
+    users.add(visitor)
+    event = SqlEventRepository(session).add(make_event(organizer.id))
+
+    repository = SqlLikeRepository(session)
+    repository.add(Like(event_id=event.id, user_id=visitor.id))
+
+    assert repository.get(event.id, visitor.id) is not None
+    assert repository.count_by_event(event.id) == 1
+    assert repository.list_event_ids(visitor.id) == [event.id]
+
+    repository.remove(event.id, visitor.id)
+    assert repository.get(event.id, visitor.id) is None
+    assert repository.count_by_event(event.id) == 0
+
+
+def test_notification_repository_read_state(session: Session) -> None:
+    users = SqlUserRepository(session)
+    user = make_user()
+    users.add(user)
+    repository = SqlNotificationRepository(session)
+    first = repository.add(
+        Notification(user_id=user.id, kind=NotificationKind.EVENT_PUBLISHED, message="первое")
+    )
+    repository.add(
+        Notification(user_id=user.id, kind=NotificationKind.EVENT_PUBLISHED, message="второе")
+    )
+
+    assert repository.count_unread(user.id) == 2
+    assert len(repository.list_by_user(user.id)) == 2
+
+    repository.save(replace(first, read_at=datetime.now(UTC)))
+    assert repository.count_unread(user.id) == 1
+    assert repository.get(first.id).read_at is not None
+
+    with pytest.raises(KeyError):
+        repository.save(
+            Notification(user_id=user.id, kind=NotificationKind.EVENT_PUBLISHED, message="третье")
+        )
 
 
 def test_migrations_upgrade_downgrade_upgrade(tmp_path, monkeypatch) -> None:

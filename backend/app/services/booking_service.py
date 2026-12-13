@@ -46,6 +46,23 @@ class BookingService:
     def list_for_user(self, user_id: UUID) -> list[Booking]:
         return self._bookings.list_by_user(user_id)
 
+    def list_visits(self, user_id: UUID) -> list[tuple[Booking, Event]]:
+        """История посещений: активные брони на уже начавшиеся мероприятия."""
+        now = datetime.now(UTC)
+        visits: list[tuple[Booking, Event]] = []
+        for booking in self._bookings.list_by_user(user_id):
+            event = self._events.get(booking.event_id)
+            if event is None:
+                continue
+            starts_at = (
+                event.starts_at
+                if event.starts_at.tzinfo is not None
+                else event.starts_at.replace(tzinfo=UTC)
+            )
+            if starts_at <= now:
+                visits.append((booking, event))
+        return visits
+
     def booked_count(self, event_id: UUID) -> int:
         return self._bookings.count_active(event_id)
 

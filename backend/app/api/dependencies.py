@@ -13,9 +13,16 @@ from app.db.session import database
 from app.models.user import User, UserRole
 from app.repositories.booking_repository import BookingRepository, InMemoryBookingRepository
 from app.repositories.event_repository import EventRepository, InMemoryEventRepository
+from app.repositories.like_repository import InMemoryLikeRepository, LikeRepository
+from app.repositories.notification_repository import (
+    InMemoryNotificationRepository,
+    NotificationRepository,
+)
 from app.repositories.sql import (
     SqlBookingRepository,
     SqlEventRepository,
+    SqlLikeRepository,
+    SqlNotificationRepository,
     SqlSubscriptionRepository,
     SqlUserRepository,
 )
@@ -28,6 +35,8 @@ from app.services.auth_service import AuthService
 from app.services.booking_service import BookingService
 from app.services.errors import AccessDeniedError, UnauthorizedError
 from app.services.event_service import EventService
+from app.services.like_service import LikeService
+from app.services.notification_service import NotificationService
 from app.services.subscription_service import SubscriptionService
 
 # In-memory-хранилища используются, когда DATABASE_URL не задан, и в тестах,
@@ -36,6 +45,8 @@ _events: EventRepository = InMemoryEventRepository()
 _users: UserRepository = InMemoryUserRepository()
 _bookings: BookingRepository = InMemoryBookingRepository()
 _subscriptions: SubscriptionRepository = InMemorySubscriptionRepository()
+_likes: LikeRepository = InMemoryLikeRepository()
+_notifications: NotificationRepository = InMemoryNotificationRepository()
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -75,6 +86,14 @@ def get_subscription_repository(session: SessionDep) -> SubscriptionRepository:
     return _subscriptions if session is None else SqlSubscriptionRepository(session)
 
 
+def get_like_repository(session: SessionDep) -> LikeRepository:
+    return _likes if session is None else SqlLikeRepository(session)
+
+
+def get_notification_repository(session: SessionDep) -> NotificationRepository:
+    return _notifications if session is None else SqlNotificationRepository(session)
+
+
 def get_event_service(
     events: Annotated[EventRepository, Depends(get_event_repository)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
@@ -100,6 +119,37 @@ def get_subscription_service(
     subscriptions: Annotated[SubscriptionRepository, Depends(get_subscription_repository)],
 ) -> SubscriptionService:
     return SubscriptionService(users, subscriptions)
+
+
+def get_like_service(
+    events: Annotated[EventRepository, Depends(get_event_repository)],
+    likes: Annotated[LikeRepository, Depends(get_like_repository)],
+) -> LikeService:
+    return LikeService(events, likes)
+
+
+def get_notification_service(
+    subscriptions: Annotated[SubscriptionRepository, Depends(get_subscription_repository)],
+    notifications: Annotated[NotificationRepository, Depends(get_notification_repository)],
+) -> NotificationService:
+    return NotificationService(subscriptions, notifications)
+
+
+def get_optional_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+) -> User | None:
+    """Пользователь, если токен передан и валиден; иначе запрос анонимный."""
+    if credentials is None:
+        return None
+    try:
+        payload = decode_access_token(
+            credentials.credentials, settings.secret_key, settings.token_issuer
+        )
+        user_id = UUID(payload["sub"])
+    except (jwt.PyJWTError, KeyError, ValueError):
+        return None
+    return users.get(user_id)
 
 
 def get_current_user(

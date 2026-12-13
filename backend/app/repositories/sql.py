@@ -11,9 +11,18 @@ from uuid import UUID
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.db.tables import BookingRow, EventRow, SubscriptionRow, UserRow
+from app.db.tables import (
+    BookingRow,
+    EventRow,
+    LikeRow,
+    NotificationRow,
+    SubscriptionRow,
+    UserRow,
+)
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event, EventStatus
+from app.models.like import Like
+from app.models.notification import Notification, NotificationKind
 from app.models.subscription import Subscription
 from app.models.user import User, UserRole
 
@@ -267,3 +276,127 @@ class SqlSubscriptionRepository:
             select(SubscriptionRow).where(SubscriptionRow.organizer_id == str(organizer_id))
         )
         return [subscription_to_domain(row) for row in rows]
+
+
+def like_to_domain(row: LikeRow) -> Like:
+    return Like(
+        id=UUID(row.id),
+        event_id=UUID(row.event_id),
+        user_id=UUID(row.user_id),
+        created_at=_as_utc(row.created_at),
+    )
+
+
+def notification_to_domain(row: NotificationRow) -> Notification:
+    return Notification(
+        id=UUID(row.id),
+        user_id=UUID(row.user_id),
+        event_id=UUID(row.event_id) if row.event_id else None,
+        kind=NotificationKind(row.kind),
+        message=row.message,
+        created_at=_as_utc(row.created_at),
+        read_at=_as_utc(row.read_at) if row.read_at else None,
+    )
+
+
+class SqlLikeRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def add(self, like: Like) -> Like:
+        self._session.add(
+            LikeRow(
+                id=str(like.id),
+                event_id=str(like.event_id),
+                user_id=str(like.user_id),
+                created_at=like.created_at,
+            )
+        )
+        self._session.flush()
+        return like
+
+    def remove(self, event_id: UUID, user_id: UUID) -> None:
+        self._session.execute(
+            delete(LikeRow).where(
+                LikeRow.event_id == str(event_id),
+                LikeRow.user_id == str(user_id),
+            )
+        )
+        self._session.flush()
+
+    def get(self, event_id: UUID, user_id: UUID) -> Like | None:
+        row = self._session.scalar(
+            select(LikeRow).where(
+                LikeRow.event_id == str(event_id),
+                LikeRow.user_id == str(user_id),
+            )
+        )
+        return like_to_domain(row) if row is not None else None
+
+    def count_by_event(self, event_id: UUID) -> int:
+        return (
+            self._session.scalar(
+                select(func.count()).select_from(LikeRow).where(LikeRow.event_id == str(event_id))
+            )
+            or 0
+        )
+
+    def list_event_ids(self, user_id: UUID) -> list[UUID]:
+        rows = self._session.scalars(
+            select(LikeRow.event_id).where(LikeRow.user_id == str(user_id))
+        )
+        return [UUID(value) for value in rows]
+
+
+class SqlNotificationRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def add(self, notification: Notification) -> Notification:
+        self._session.add(
+            NotificationRow(
+                id=str(notification.id),
+                user_id=str(notification.user_id),
+                event_id=str(notification.event_id) if notification.event_id else None,
+                kind=notification.kind.value,
+                message=notification.message,
+                created_at=notification.created_at,
+                read_at=notification.read_at,
+            )
+        )
+        self._session.flush()
+        return notification
+
+    def get(self, notification_id: UUID) -> Notification | None:
+        row = self._session.get(NotificationRow, str(notification_id))
+        return notification_to_domain(row) if row is not None else None
+
+    def save(self, notification: Notification) -> Notification:
+        row = self._session.get(NotificationRow, str(notification.id))
+        if row is None:
+            raise KeyError(notification.id)
+        row.read_at = notification.read_at
+        self._session.flush()
+        return notification
+
+    def list_by_user(self, user_id: UUID, *, limit: int = 50) -> list[Notification]:
+        rows = self._session.scalars(
+            select(NotificationRow)
+            .where(NotificationRow.user_id == str(user_id))
+            .order_by(NotificationRow.created_at.desc())
+            .limit(limit)
+        )
+        return [notification_to_domain(row) for row in rows]
+
+    def count_unread(self, user_id: UUID) -> int:
+        return (
+            self._session.scalar(
+                select(func.count())
+                .select_from(NotificationRow)
+                .where(
+                    NotificationRow.user_id == str(user_id),
+                    NotificationRow.read_at.is_(None),
+                )
+            )
+            or 0
+        )

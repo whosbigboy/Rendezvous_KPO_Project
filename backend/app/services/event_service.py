@@ -51,6 +51,8 @@ class EventService:
         event = self._get_owned(event_id, actor)
         if event.status is EventStatus.CANCELLED:
             raise ConflictError("Cancelled event cannot be published")
+        if event.status is EventStatus.PUBLISHED:
+            raise ConflictError("Event is already published")
         return self._repository.save(replace(event, status=EventStatus.PUBLISHED))
 
     def cancel(self, event_id: UUID, actor: User) -> Event:

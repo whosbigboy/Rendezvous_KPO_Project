@@ -2,8 +2,13 @@ from app.models.event import Event
 from app.schemas.event import EventResponse
 
 
-def event_to_response(event: Event, booked_count: int) -> EventResponse:
-    """Собирает ответ с занятыми местами, не отдавая список броней."""
+def event_to_response(
+    event: Event,
+    booked_count: int,
+    like_count: int = 0,
+    liked_by_me: bool = False,
+) -> EventResponse:
+    """Собирает ответ с занятыми местами и лайками, не отдавая список броней."""
     return EventResponse(
         id=event.id,
         organizer_id=event.organizer_id,
@@ -17,4 +22,6 @@ def event_to_response(event: Event, booked_count: int) -> EventResponse:
         status=event.status,
         booked_count=booked_count,
         available_seats=max(event.capacity - booked_count, 0),
+        like_count=like_count,
+        liked_by_me=liked_by_me,
     )
