@@ -1,0 +1,203 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { useAuth } from "../auth/AuthContext";
+import { api } from "./client";
+import type {
+  BookingDto,
+  EventDto,
+  EventFilters,
+  MyBookingDto,
+  NotificationDto,
+  OrganizerDto,
+  UserDto
+} from "./types";
+
+function toSearch(filters: EventFilters): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) {
+      search.set(key, value);
+    }
+  }
+  const query = search.toString();
+  return query ? `?${query}` : "";
+}
+
+export function useEvents(filters: EventFilters = {}) {
+  return useQuery({
+    queryKey: ["events", filters],
+    queryFn: () => api<EventDto[]>(`/events${toSearch(filters)}`)
+  });
+}
+
+export function useEvent(id: string | undefined) {
+  return useQuery({
+    queryKey: ["event", id],
+    queryFn: () => api<EventDto>(`/events/${id}`),
+    enabled: Boolean(id)
+  });
+}
+
+export function useOrganizers() {
+  return useQuery({
+    queryKey: ["organizers"],
+    queryFn: () => api<OrganizerDto[]>("/users/organizers")
+  });
+}
+
+export function useOrganizer(id: string | undefined) {
+  return useQuery({
+    queryKey: ["organizer", id],
+    queryFn: () => api<OrganizerDto>(`/users/${id}`),
+    enabled: Boolean(id)
+  });
+}
+
+export function useCreatedEvents(organizerId: string | undefined) {
+  return useQuery({
+    queryKey: ["created-events", organizerId],
+    queryFn: () => api<EventDto[]>(`/users/${organizerId}/events`),
+    enabled: Boolean(organizerId)
+  });
+}
+
+export function useMyBookings() {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ["my-bookings", token],
+    queryFn: () => api<MyBookingDto[]>("/users/me/bookings", { token }),
+    enabled: Boolean(token)
+  });
+}
+
+export function useMyVisits() {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ["my-visits", token],
+    queryFn: () => api<EventDto[]>("/users/me/visits", { token }),
+    enabled: Boolean(token)
+  });
+}
+
+export function useMyLikes() {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ["my-likes", token],
+    queryFn: () => api<EventDto[]>("/users/me/likes", { token }),
+    enabled: Boolean(token)
+  });
+}
+
+export function useNotifications() {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ["notifications", token],
+    queryFn: () => api<NotificationDto[]>("/users/me/notifications", { token }),
+    enabled: Boolean(token)
+  });
+}
+
+export function useMySubscriptions() {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ["my-subscriptions", token],
+    queryFn: () =>
+      api<{ organizer: UserDto; created_at: string }[]>("/users/me/subscriptions", { token }),
+    enabled: Boolean(token)
+  });
+}
+
+export function useUnreadCount() {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ["unread", token],
+    queryFn: () => api<{ unread: number }>("/users/me/notifications/unread-count", { token }),
+    enabled: Boolean(token)
+  });
+}
+
+export function useProfile() {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ["profile", token],
+    queryFn: () => api<UserDto>("/users/me", { token }),
+    enabled: Boolean(token)
+  });
+}
+
+export function useToggleLike() {
+  const { token } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ eventId, liked }: { eventId: string; liked: boolean }) =>
+      api<{ liked: boolean; like_count: number }>(
+        `/events/${eventId}/like`,
+        token ? { method: liked ? "DELETE" : "PUT", token } : {}
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["events"] });
+      void client.invalidateQueries({ queryKey: ["event"] });
+      void client.invalidateQueries({ queryKey: ["my-likes"] });
+    }
+  });
+}
+
+export function useBook() {
+  const { token } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (eventId: string) =>
+      api<BookingDto>(`/events/${eventId}/bookings`, { method: "POST", token }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["events"] });
+      void client.invalidateQueries({ queryKey: ["event"] });
+      void client.invalidateQueries({ queryKey: ["my-bookings"] });
+    }
+  });
+}
+
+export function useCancelBooking() {
+  const { token } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (eventId: string) =>
+      api<void>(`/events/${eventId}/bookings/me`, { method: "DELETE", token }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["events"] });
+      void client.invalidateQueries({ queryKey: ["event"] });
+      void client.invalidateQueries({ queryKey: ["my-bookings"] });
+    }
+  });
+}
+
+export function useSubscribe() {
+  const { token } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ organizerId, subscribed }: { organizerId: string; subscribed: boolean }) =>
+      api<void>(`/users/${organizerId}/subscription`, {
+        method: subscribed ? "DELETE" : "PUT",
+        token
+      }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["organizers"] });
+      void client.invalidateQueries({ queryKey: ["organizer"] });
+    }
+  });
+}
+
+export function useReadNotification() {
+  const { token } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (notificationId: string) =>
+      api<NotificationDto>(`/users/me/notifications/${notificationId}/read`, {
+        method: "POST",
+        token
+      }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["notifications"] });
+      void client.invalidateQueries({ queryKey: ["unread"] });
+    }
+  });
+}

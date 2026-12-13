@@ -1,0 +1,138 @@
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(120, 85, 65, 0.1);
+}
+
+.cover {
+  height: 148px;
+  position: relative;
+}
+
+.coverA {
+  background: linear-gradient(135deg, #f3cdb4, #e0a482 55%, #c9805d);
+}
+
+.coverB {
+  background: linear-gradient(135deg, #e9d9c6, #d8bd9f 60%, #b9946f);
+}
+
+.coverC {
+  background: linear-gradient(135deg, #f0d3c4, #dfae97 55%, #bf7c62);
+}
+
+.coverLink {
+  position: absolute;
+  inset: 0;
+}
+
+.badge {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 10px;
+  padding: 6px 9px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+  line-height: 1.2;
+}
+
+.badge b {
+  display: block;
+  font-size: 18px;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.heart {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--accent);
+  font-size: 15px;
+  z-index: 2;
+  transition: transform 0.12s ease;
+}
+
+.heart:hover {
+  transform: scale(1.08);
+}
+
+.heartOn {
+  background: var(--accent);
+  color: #fff;
+}
+
+.body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.body h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.meta i {
+  font-style: normal;
+  color: var(--peach-200);
+}
+
+.foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 13px;
+}
+
+.price {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-variant-numeric: lining-nums;
+}
+
+.seats {
+  color: var(--muted);
+}
+
+.seats b {
+  color: var(--accent-dark);
+  font-weight: 600;
+}

@@ -64,6 +64,12 @@ jobs:
         run: npm run test:coverage
       - name: Build artifacts
         run: npm run build
+      - name: Install web dependencies
+        run: npm --prefix frontend ci
+      - name: Build web application
+        run: npm --prefix frontend run build
+      - name: Web unit tests
+        run: npm --prefix frontend run test
       - name: Upload quality reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -74,6 +80,7 @@ jobs:
             coverage/
             reports/
             dist/
+            frontend/dist/
 
   backend:
     name: Backend quality

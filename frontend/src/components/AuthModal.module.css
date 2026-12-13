@@ -1,0 +1,132 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(47, 42, 38, 0.4);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  z-index: 60;
+  animation: fade 0.15s ease;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.dialog {
+  width: 420px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 32px 32px 28px;
+  position: relative;
+  box-shadow: 0 30px 60px rgba(80, 55, 40, 0.25);
+}
+
+.close {
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  border: 0;
+  background: transparent;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.close:hover {
+  color: var(--accent-dark);
+}
+
+.dialog h2 {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 28px;
+  margin: 0 0 6px;
+  text-align: center;
+}
+
+.lead {
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.tabs {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+
+.tab,
+.tabActive {
+  border: 0;
+  background: transparent;
+  padding: 10px 0;
+  font-size: 14px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+
+.tabActive {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.field input,
+.field select {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: var(--peach-50);
+  outline: none;
+}
+
+.field input:focus,
+.field select:focus {
+  border-color: var(--peach-200);
+  background: #fff;
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: #a23b2a;
+  background: #fbeee9;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.submit {
+  margin-top: 6px;
+  padding: 12px;
+  width: 100%;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

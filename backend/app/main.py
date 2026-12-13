@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.controllers import auth, bookings, events, users
@@ -6,6 +7,15 @@ from app.core.config import settings
 from app.services.errors import DomainError
 
 app = FastAPI(title="Rendezvous API", version=settings.api_version)
+
+# SPA на Vite живёт на другом порту в режиме разработки.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 for router in (auth.router, users.router, events.router, bookings.router):
     app.include_router(router, prefix="/api")

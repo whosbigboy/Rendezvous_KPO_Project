@@ -16,6 +16,8 @@ class Settings:
     api_version: str = "1.1.0"
     # Пустое значение — режим без базы (юнит-тесты и одиночный контейнер).
     database_url: str = os.getenv("DATABASE_URL", "")
+    # Dev-сервер Vite работает на другом порту, поэтому нужен CORS.
+    cors_origins: str = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 
 
 settings = Settings()

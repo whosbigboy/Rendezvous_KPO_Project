@@ -27,3 +27,8 @@ backend/.ruff_cache/
 backend/.mypy_cache/
 backend/*.egg-info/
 /.coverage
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
