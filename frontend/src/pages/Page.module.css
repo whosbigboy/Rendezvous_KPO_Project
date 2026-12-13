@@ -1,0 +1,167 @@
+.page {
+  padding: 36px 56px 56px;
+}
+
+.header {
+  margin-bottom: 22px;
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+  margin-bottom: 8px;
+}
+
+.header h1,
+.guest h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 34px;
+  margin: 0 0 8px;
+}
+
+.lead {
+  margin: 0;
+  color: var(--muted);
+  max-width: 640px;
+}
+
+.card {
+  max-width: 840px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 10px 26px rgba(196, 121, 90, 0.06);
+}
+
+.guest {
+  padding: 80px 56px;
+  max-width: 660px;
+}
+
+.guest p {
+  margin: 0 0 18px;
+}
+
+.guest button,
+.guest a.btn {
+  display: inline-block;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  border-radius: 99px;
+  padding: 4px 12px;
+  background: var(--peach-100);
+  color: var(--accent-dark);
+  margin-bottom: 14px;
+}
+
+.statusPublished {
+  background: #eef5ee;
+  color: #4d7a58;
+}
+
+.statusCancelled {
+  background: #f7ecea;
+  color: #a23b2a;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+
+.meta a {
+  color: var(--accent-dark);
+  border-bottom: 1px solid var(--peach-200);
+}
+
+.danger {
+  border: 1px solid #e6c7c1;
+  color: #a23b2a;
+  background: #fff;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 13px;
+}
+
+.danger:hover {
+  background: #fbeee9;
+}
+
+.notice {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: #4d7a58;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 520px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field input,
+.field select {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: #fff;
+  outline: none;
+}
+
+.field input:disabled {
+  background: var(--peach-50);
+  color: var(--muted);
+}
+
+.hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: #a23b2a;
+  background: #fbeee9;
+  border-radius: 8px;
+  padding: 9px 11px;
+}
+
+.ok {
+  margin: 0;
+  font-size: 13px;
+  color: #4d7a58;
+}
+
+.actions button {
+  padding: 12px 24px;
+}

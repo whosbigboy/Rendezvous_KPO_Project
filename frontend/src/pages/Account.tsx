@@ -178,6 +178,9 @@ export function AccountPage() {
                     <span className={styles.pill}>
                       {event.status === "published" ? "в афише" : event.status}
                     </span>
+                    <Link to={`/events/${event.id}/edit`} className="btnPlain">
+                      Редактировать
+                    </Link>
                   </div>
                 </div>
               </article>

@@ -135,3 +135,19 @@
   color: var(--muted);
   letter-spacing: 0.04em;
 }
+
+.settings {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--peach-200);
+  background: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--accent-dark);
+}
+
+.settings:hover {
+  background: var(--peach-100);
+}
