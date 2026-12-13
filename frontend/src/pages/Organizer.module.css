@@ -1,0 +1,62 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 38px 56px 26px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 26px;
+}
+
+.avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f6dcc9, #e5b497);
+  display: grid;
+  place-items: center;
+  font-family: var(--serif);
+  font-size: 34px;
+  color: #fff;
+  flex: 0 0 auto;
+}
+
+.header h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 30px;
+  margin: 0 0 6px;
+}
+
+.role {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+  border: 1px solid var(--peach-200);
+  border-radius: 99px;
+  padding: 4px 10px;
+  background: #fff;
+}
+
+.stats {
+  display: flex;
+  gap: 30px;
+  margin-left: auto;
+  text-align: right;
+  align-items: center;
+}
+
+.stats span {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stats b {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 24px;
+}
