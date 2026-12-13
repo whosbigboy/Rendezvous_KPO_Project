@@ -21,6 +21,8 @@
 | Слой            | Технологии                                                          |
 | --------------- | ------------------------------------------------------------------- |
 | Backend         | Python 3.11, FastAPI, Pydantic v2, Uvicorn                          |
+| Хранение        | SQLAlchemy 2, PostgreSQL 16, Alembic                                |
+| Frontend        | React 18, TypeScript, Vite, React Router, TanStack Query            |
 | Аутентификация  | JWT (HS256), PBKDF2-HMAC-SHA256, HTTP Bearer                        |
 | Домен и утилиты | TypeScript 5.8, Node.js 20+                                         |
 | Тесты           | pytest, pytest-cov, Vitest (V8 coverage)                            |
@@ -36,12 +38,15 @@
 │   ├── app/
 │   │   ├── api/             контроллеры и сборка зависимостей
 │   │   ├── models/          доменные сущности
-│   │   ├── repositories/    доступ к данным (in-memory адаптер)
+│   │   ├── db/              таблицы SQLAlchemy и сессии
+│   │   ├── repositories/    доступ к данным (SQL и in-memory адаптеры)
 │   │   ├── schemas/         Pydantic-схемы запросов и ответов
 │   │   └── services/        бизнес-правила
+│   ├── migrations/          миграции Alembic
 │   ├── tests/               модульные и интеграционные тесты
 │   ├── Dockerfile
 │   └── pyproject.toml
+├── frontend/                React-приложение (Vite, SPA)
 ├── src/domain/              TypeScript-реализация доменной логики
 ├── scripts/
 │   ├── ci/                  проверка сообщений коммитов в диапазоне
@@ -75,6 +80,16 @@ npm run quality      # линтеры, тесты, сборка, метрики 
 | `npm run metrics:summary`  | таблица метрик в формате Markdown             |
 | `npm run commitlint:range` | проверка сообщений коммитов в диапазоне       |
 
+Веб-приложение:
+
+```bash
+cd frontend
+npm ci
+npm run dev          # http://localhost:5173, /api проксируется на :8000
+npm run build        # production-сборка в frontend/dist
+npm run test         # Vitest + Testing Library
+```
+
 Backend отдельно:
 
 ```bash
@@ -100,31 +115,40 @@ docker compose up --build   # backend на :8000 + PostgreSQL
 `Authorization: Bearer <token>`, который выдают `/api/auth/register` и
 `/api/auth/login`.
 
-| Метод    | Путь                            | Доступ      | Назначение                                                           |
-| -------- | ------------------------------- | ----------- | -------------------------------------------------------------------- |
-| `GET`    | `/health`                       | —           | проверка живости                                                     |
-| `POST`   | `/api/auth/register`            | —           | регистрация, выдача JWT                                              |
-| `POST`   | `/api/auth/login`               | —           | вход по e-mail и паролю                                              |
-| `GET`    | `/api/users/me`                 | токен       | профиль текущего пользователя                                        |
-| `GET`    | `/api/users/{id}`               | —           | публичный профиль                                                    |
-| `GET`    | `/api/users/{id}/events`        | —           | опубликованные мероприятия организатора                              |
-| `PUT`    | `/api/users/{id}/subscription`  | токен       | подписка на организатора                                             |
-| `DELETE` | `/api/users/{id}/subscription`  | токен       | отписка                                                              |
-| `GET`    | `/api/users/me/subscriptions`   | токен       | мои подписки                                                         |
-| `GET`    | `/api/users/me/followers`       | токен       | мои подписчики                                                       |
-| `GET`    | `/api/users/me/bookings`        | токен       | мои брони с карточками мероприятий                                   |
-| `GET`    | `/api/events`                   | —           | афиша с фильтрами `event_type`, `starts_after`, `starts_before`, `q` |
-| `GET`    | `/api/events/{id}`              | —           | карточка мероприятия со свободными местами                           |
-| `POST`   | `/api/events`                   | организатор | создание мероприятия                                                 |
-| `PATCH`  | `/api/events/{id}`              | владелец    | частичное редактирование                                             |
-| `POST`   | `/api/events/{id}/publish`      | владелец    | публикация                                                           |
-| `POST`   | `/api/events/{id}/cancel`       | владелец    | отмена                                                               |
-| `POST`   | `/api/events/{id}/bookings`     | токен       | бронирование места                                                   |
-| `DELETE` | `/api/events/{id}/bookings/me`  | токен       | отмена своей брони                                                   |
-| `GET`    | `/api/events/{id}/participants` | владелец    | список участников                                                    |
+| Метод    | Путь                                       | Доступ      | Назначение                                                           |
+| -------- | ------------------------------------------ | ----------- | -------------------------------------------------------------------- |
+| `GET`    | `/health`                                  | —           | проверка живости                                                     |
+| `POST`   | `/api/auth/register`                       | —           | регистрация, выдача JWT                                              |
+| `POST`   | `/api/auth/login`                          | —           | вход по e-mail и паролю                                              |
+| `GET`    | `/api/users/me`                            | токен       | профиль текущего пользователя                                        |
+| `GET`    | `/api/users/{id}`                          | —           | публичный профиль                                                    |
+| `GET`    | `/api/users/{id}/events`                   | —           | опубликованные мероприятия организатора                              |
+| `PUT`    | `/api/users/{id}/subscription`             | токен       | подписка на организатора                                             |
+| `DELETE` | `/api/users/{id}/subscription`             | токен       | отписка                                                              |
+| `GET`    | `/api/users/me/subscriptions`              | токен       | мои подписки                                                         |
+| `GET`    | `/api/users/me/followers`                  | токен       | мои подписчики                                                       |
+| `GET`    | `/api/users/me/bookings`                   | токен       | мои брони с карточками мероприятий                                   |
+| `GET`    | `/api/events`                              | —           | афиша с фильтрами `event_type`, `starts_after`, `starts_before`, `q` |
+| `GET`    | `/api/events/{id}`                         | —           | карточка мероприятия со свободными местами                           |
+| `POST`   | `/api/events`                              | организатор | создание мероприятия                                                 |
+| `PATCH`  | `/api/events/{id}`                         | владелец    | частичное редактирование                                             |
+| `POST`   | `/api/events/{id}/publish`                 | владелец    | публикация                                                           |
+| `POST`   | `/api/events/{id}/cancel`                  | владелец    | отмена                                                               |
+| `POST`   | `/api/events/{id}/bookings`                | токен       | бронирование места                                                   |
+| `DELETE` | `/api/events/{id}/bookings/me`             | токен       | отмена своей брони                                                   |
+| `GET`    | `/api/events/{id}/participants`            | владелец    | список участников                                                    |
+| `PUT`    | `/api/events/{id}/like`                    | токен       | поставить лайк (идемпотентно)                                        |
+| `DELETE` | `/api/events/{id}/like`                    | токен       | снять лайк                                                           |
+| `GET`    | `/api/users/organizers`                    | —           | организаторы со счётчиками встреч и подписчиков                      |
+| `GET`    | `/api/users/me/likes`                      | токен       | понравившиеся мероприятия                                            |
+| `GET`    | `/api/users/me/visits`                     | токен       | история посещений                                                    |
+| `GET`    | `/api/users/me/notifications`              | токен       | уведомления                                                          |
+| `GET`    | `/api/users/me/notifications/unread-count` | токен       | число непрочитанных                                                  |
+| `POST`   | `/api/users/me/notifications/{id}/read`    | токен       | отметить прочитанным                                                 |
 
-Лайки, уведомления и React-SPA остаются следующими этапами — план приведён
-в разделе 8 отчёта `LAB5_REPORT.md`.
+Фронтенд использует эти же эндпоинты: афиша, карточка мероприятия и личный
+кабинет работают на живом API, а действия без входа (бронь, лайк, подписка)
+открывают окно регистрации.
 
 ## Метрики
 
