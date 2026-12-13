@@ -177,6 +177,24 @@ def main() -> None:
     anna_id = call("GET", "/api/users/me", token=tokens["anna@rendezvous.ru"])[1]["id"]
     call("PUT", f"/api/users/{anna_id}/subscription", token=visitor_token)
 
+    # Свежая встреча после подписки — у посетителя появляется уведомление.
+    status, late = call(
+        "POST",
+        "/api/events",
+        {
+            "title": "Зимний вечер читателей",
+            "event_type": "lecture",
+            "description": "Читаем вслух короткие рассказы о зиме и пьём чай.",
+            "starts_at": when(12, 19),
+            "duration_minutes": 90,
+            "capacity": 24,
+            "price": 0,
+        },
+        tokens["anna@rendezvous.ru"],
+    )
+    assert status == 201, late
+    call("POST", f"/api/events/{late['id']}/publish", token=tokens["anna@rendezvous.ru"])
+
     for event_id in event_ids[:2]:
         call("POST", f"/api/events/{event_id}/bookings", token=visitor_token)
     for event_id in event_ids[:3]:
