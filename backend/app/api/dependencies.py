@@ -1,15 +1,24 @@
+from collections.abc import Iterator
 from typing import Annotated
 from uuid import UUID
 
 import jwt
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.security import decode_access_token
+from app.db.session import database
 from app.models.user import User, UserRole
 from app.repositories.booking_repository import BookingRepository, InMemoryBookingRepository
 from app.repositories.event_repository import EventRepository, InMemoryEventRepository
+from app.repositories.sql import (
+    SqlBookingRepository,
+    SqlEventRepository,
+    SqlSubscriptionRepository,
+    SqlUserRepository,
+)
 from app.repositories.subscription_repository import (
     InMemorySubscriptionRepository,
     SubscriptionRepository,
@@ -21,8 +30,8 @@ from app.services.errors import AccessDeniedError, UnauthorizedError
 from app.services.event_service import EventService
 from app.services.subscription_service import SubscriptionService
 
-# Один экземпляр на процесс: тесты подменяют репозитории через
-# app.dependency_overrides, поэтому состояние не протекает между тестами.
+# In-memory-хранилища используются, когда DATABASE_URL не задан, и в тестах,
+# которые подменяют репозитории через app.dependency_overrides.
 _events: EventRepository = InMemoryEventRepository()
 _users: UserRepository = InMemoryUserRepository()
 _bookings: BookingRepository = InMemoryBookingRepository()
@@ -31,20 +40,39 @@ _subscriptions: SubscriptionRepository = InMemorySubscriptionRepository()
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_event_repository() -> EventRepository:
-    return _events
+def get_session() -> Iterator[Session | None]:
+    """Сессия на запрос: коммит при успехе, откат при исключении."""
+    if not database.enabled:
+        yield None
+        return
+    session = database.session_factory()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
 
 
-def get_user_repository() -> UserRepository:
-    return _users
+SessionDep = Annotated[Session | None, Depends(get_session)]
 
 
-def get_booking_repository() -> BookingRepository:
-    return _bookings
+def get_event_repository(session: SessionDep) -> EventRepository:
+    return _events if session is None else SqlEventRepository(session)
 
 
-def get_subscription_repository() -> SubscriptionRepository:
-    return _subscriptions
+def get_user_repository(session: SessionDep) -> UserRepository:
+    return _users if session is None else SqlUserRepository(session)
+
+
+def get_booking_repository(session: SessionDep) -> BookingRepository:
+    return _bookings if session is None else SqlBookingRepository(session)
+
+
+def get_subscription_repository(session: SessionDep) -> SubscriptionRepository:
+    return _subscriptions if session is None else SqlSubscriptionRepository(session)
 
 
 def get_event_service(

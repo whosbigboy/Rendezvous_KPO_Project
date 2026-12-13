@@ -11,6 +11,8 @@ WORKDIR /app
 
 # Сначала только метаданные проекта — слой с зависимостями кэшируется.
 COPY pyproject.toml README.md ./
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY app ./app
 
 RUN pip install --upgrade pip && pip install .
