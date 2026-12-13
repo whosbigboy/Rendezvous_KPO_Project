@@ -38,6 +38,13 @@ class UserPublicResponse(BaseModel):
     role: UserRole
 
 
+class OrganizerResponse(UserPublicResponse):
+    """Карточка организатора для афиши: сколько встреч и подписчиков."""
+
+    events_count: int = 0
+    followers_count: int = 0
+
+
 class AuthResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

@@ -11,19 +11,22 @@ from app.api.dependencies import (
     get_event_service,
     get_like_service,
     get_notification_service,
+    get_subscription_repository,
     get_subscription_service,
     get_user_repository,
 )
 from app.api.presenters import event_to_response
-from app.models.user import User
+from app.models.event import EventStatus
+from app.models.user import User, UserRole
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.event_repository import EventRepository
+from app.repositories.subscription_repository import SubscriptionRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.booking import BookingResponse, MyBookingResponse
 from app.schemas.event import EventResponse
 from app.schemas.notification import NotificationResponse, UnreadCountResponse
 from app.schemas.subscription import SubscriptionResponse
-from app.schemas.user import UserPublicResponse, UserResponse
+from app.schemas.user import OrganizerResponse, UserPublicResponse, UserResponse
 from app.services.booking_service import BookingService
 from app.services.errors import NotFoundError
 from app.services.event_service import EventService
@@ -150,14 +153,57 @@ def read_notification(
     return NotificationResponse.model_validate(service.mark_read(user.id, notification_id))
 
 
-@router.get("/{user_id}", response_model=UserPublicResponse)
+@router.get("/organizers", response_model=list[OrganizerResponse])
+def list_organizers(
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+    events: Annotated[EventRepository, Depends(get_event_repository)],
+    subscriptions: Annotated[SubscriptionRepository, Depends(get_subscription_repository)],
+) -> list[OrganizerResponse]:
+    """Афиша показывает организаторов с числом встреч и подписчиков."""
+    cards: list[OrganizerResponse] = []
+    for user in users.list():
+        if user.role is not UserRole.ORGANIZER:
+            continue
+        published = [
+            event
+            for event in events.list_by_organizer(user.id)
+            if event.status is EventStatus.PUBLISHED
+        ]
+        cards.append(
+            OrganizerResponse(
+                id=user.id,
+                name=user.name,
+                role=user.role,
+                events_count=len(published),
+                followers_count=len(subscriptions.list_by_organizer(user.id)),
+            )
+        )
+    return sorted(cards, key=lambda card: (-card.followers_count, card.name))
+
+
+@router.get("/{user_id}", response_model=UserPublicResponse | OrganizerResponse)
 def public_profile(
     user_id: UUID,
     users: Annotated[UserRepository, Depends(get_user_repository)],
-) -> UserPublicResponse:
+    events: Annotated[EventRepository, Depends(get_event_repository)],
+    subscriptions: Annotated[SubscriptionRepository, Depends(get_subscription_repository)],
+) -> UserPublicResponse | OrganizerResponse:
     user = users.get(user_id)
     if user is None:
         raise NotFoundError("User not found")
+    if user.role is UserRole.ORGANIZER:
+        published = [
+            event
+            for event in events.list_by_organizer(user.id)
+            if event.status is EventStatus.PUBLISHED
+        ]
+        return OrganizerResponse(
+            id=user.id,
+            name=user.name,
+            role=user.role,
+            events_count=len(published),
+            followers_count=len(subscriptions.list_by_organizer(user.id)),
+        )
     return UserPublicResponse.model_validate(user)
 
 

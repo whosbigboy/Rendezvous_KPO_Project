@@ -103,12 +103,11 @@ def test_public_profile_hides_email(client: TestClient) -> None:
     response = client.get(f"/api/users/{body['user']['id']}")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "id": body["user"]["id"],
-        "name": "Организатор",
-        "role": "organizer",
-    }
-    assert "email" not in response.json()
+    payload = response.json()
+    assert payload["id"] == body["user"]["id"]
+    assert payload["name"] == "Организатор"
+    assert payload["role"] == "organizer"
+    assert "email" not in payload
 
 
 def test_public_profile_returns_404(client: TestClient) -> None:
