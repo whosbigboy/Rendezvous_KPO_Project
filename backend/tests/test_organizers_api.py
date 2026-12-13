@@ -47,9 +47,7 @@ def test_public_profile_has_counts_for_organizer(client: TestClient) -> None:
     visitor = register(client, email=VISITOR_EMAIL, role="user")
     published = create_event(client, bearer(organizer))
     publish(client, published["id"], bearer(organizer))
-    client.put(
-        f"/api/users/{organizer['user']['id']}/subscription", headers=bearer(visitor)
-    )
+    client.put(f"/api/users/{organizer['user']['id']}/subscription", headers=bearer(visitor))
 
     profile = client.get(f"/api/users/{organizer['user']['id']}").json()
 
