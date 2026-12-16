@@ -8,6 +8,7 @@ import { AccountPage } from "./pages/Account";
 import { CreateEventPage } from "./pages/CreateEvent";
 import { EditEventPage } from "./pages/EditEvent";
 import { NotificationsPage } from "./pages/Notifications";
+import { NotFoundPage } from "./pages/NotFound";
 import { SettingsPage } from "./pages/Settings";
 import { EventDetailsPage } from "./pages/EventDetails";
 import { HomePage } from "./pages/Home";
@@ -39,6 +40,7 @@ export function App() {
                 <Route path="account" element={<AccountPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="settings" element={<SettingsPage />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>
           </BrowserRouter>

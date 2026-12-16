@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, api, tokenStore } from "./client";
+import { ApiError, api, AUTH_EXPIRED_EVENT, tokenStore } from "./client";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -49,5 +49,24 @@ describe("api client", () => {
     );
 
     await expect(api("/events")).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("на 401 с токеном очищает хранилище и шлёт событие об истечении сессии", async () => {
+    tokenStore.set("expired-token");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ detail: "Token has been revoked" }), { status: 401 })
+      )
+    );
+    const onExpired = vi.fn();
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+
+    await expect(api("/users/me")).rejects.toMatchObject({ status: 401 });
+
+    window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    expect(tokenStore.get()).toBeNull();
+    expect(onExpired).toHaveBeenCalledTimes(1);
   });
 });

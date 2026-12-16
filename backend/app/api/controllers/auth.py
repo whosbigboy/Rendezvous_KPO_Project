@@ -1,13 +1,15 @@
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 
-from app.api.dependencies import get_auth_service
+from app.api.dependencies import get_auth_service, get_token_payload
 from app.core.config import settings
 from app.core.security import create_access_token
 from app.models.user import User
 from app.schemas.user import AuthResponse, LoginRequest, RegisterRequest, UserResponse
 from app.services.auth_service import AuthService
+from app.services.errors import UnauthorizedError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -39,3 +41,17 @@ def login(
 ) -> AuthResponse:
     user = service.authenticate(data.email, data.password)
     return _auth_response(user)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    payload: Annotated[dict[str, object], Depends(get_token_payload)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> Response:
+    """Выход: jti токена запоминается до его exp и больше не принимается."""
+    jti = payload.get("jti")
+    exp = payload.get("exp")
+    if not isinstance(jti, str) or not isinstance(exp, int):
+        raise UnauthorizedError("Invalid or expired token")
+    service.revoke(jti, datetime.fromtimestamp(exp, UTC))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

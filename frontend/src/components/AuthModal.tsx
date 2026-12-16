@@ -1,6 +1,15 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react";
 import type { ReactNode } from "react";
 
+import { AUTH_EXPIRED_EVENT } from "../api/client";
 import type { Role } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import styles from "./AuthModal.module.css";
@@ -33,7 +42,7 @@ export function useOpenAuth(): () => void {
 
 const DEMO_PASSWORD = "rendezvous";
 
-function AuthDialog({ onClose }: { onClose: () => void }) {
+function AuthDialog({ onClose, notice }: { onClose: () => void; notice: string | null }) {
   const { login, register } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -71,6 +80,11 @@ function AuthDialog({ onClose }: { onClose: () => void }) {
         <p className={styles.lead}>
           Бронь, лайки и подписки доступны после входа. Гостям открыта только афиша.
         </p>
+        {notice && (
+          <p className={styles.notice} role="status">
+            {notice}
+          </p>
+        )}
 
         <div className={styles.tabs}>
           <button
@@ -147,12 +161,38 @@ function AuthDialog({ onClose }: { onClose: () => void }) {
 
 export function AuthModalProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);
-  const api = useMemo<ModalApi>(() => ({ open: () => setOpen(true) }), []);
+  const [notice, setNotice] = useState<string | null>(null);
+  const { user } = useAuth();
+  const wasSignedIn = useRef(false);
+  wasSignedIn.current = Boolean(user);
+
+  // Токен истёк посреди работы: окно входа открывается само с пояснением.
+  useEffect(() => {
+    const onExpired = () => {
+      if (!wasSignedIn.current) {
+        return;
+      }
+      setNotice("Сессия истекла — войдите снова, чтобы продолжить.");
+      setOpen(true);
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+  }, []);
+
+  const api = useMemo<ModalApi>(
+    () => ({
+      open: () => {
+        setNotice(null);
+        setOpen(true);
+      }
+    }),
+    []
+  );
 
   return (
     <ModalContext.Provider value={api}>
       {children}
-      {isOpen && <AuthDialog onClose={() => setOpen(false)} />}
+      {isOpen && <AuthDialog notice={notice} onClose={() => setOpen(false)} />}
     </ModalContext.Provider>
   );
 }

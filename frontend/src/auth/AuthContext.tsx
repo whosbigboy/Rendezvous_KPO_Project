@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { api, tokenStore } from "../api/client";
+import { api, AUTH_EXPIRED_EVENT, tokenStore } from "../api/client";
 import type { AuthResponse, Role, UserDto } from "../api/types";
 
 type RegisterPayload = {
@@ -24,9 +25,21 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<UserDto | null>(null);
   const [token, setToken] = useState<string | null>(() => tokenStore.get());
   const [ready, setReady] = useState(false);
+
+  // Истёкший или отозванный токен: чистим сессию и кеш приватных данных.
+  useEffect(() => {
+    const onExpired = () => {
+      setToken(null);
+      setUser(null);
+      queryClient.clear();
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+  }, [queryClient]);
 
   useEffect(() => {
     const stored = tokenStore.get();
@@ -90,10 +103,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    const stored = tokenStore.get();
+    if (stored) {
+      // Токен отзывается на сервере; если он уже недействителен — не страшно.
+      void api("/auth/logout", { method: "POST", token: stored }).catch(() => undefined);
+    }
     tokenStore.clear();
     setToken(null);
     setUser(null);
-  }, []);
+    queryClient.clear();
+  }, [queryClient]);
 
   const refresh = useCallback(async () => {
     const stored = tokenStore.get();

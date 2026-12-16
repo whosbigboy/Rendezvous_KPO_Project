@@ -1,8 +1,8 @@
 name: rendezvous
 
-# Тестовое окружение из лабораторной работы №4: backend + PostgreSQL.
-# Контейнер frontend добавляется, когда появится React-приложение из диаграммы
-# развертывания; сейчас SPA ещё не реализовано.
+# Единое окружение проекта: PostgreSQL, backend (FastAPI) и web (nginx + SPA).
+# Web проксирует /api на backend, поэтому браузеру не нужен CORS.
+# Перед запуском скопируйте .env.example в .env и задайте SECRET_KEY.
 services:
   db:
     image: postgres:16-alpine
@@ -23,6 +23,8 @@ services:
       context: ./backend
     environment:
       DATABASE_URL: postgresql+psycopg://rendezvous:rendezvous@db:5432/rendezvous
+      SECRET_KEY: ${SECRET_KEY:?Скопируйте .env.example в .env и задайте SECRET_KEY}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     # Миграции применяются до старта: схема всегда соответствует коду.
     command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     ports:
@@ -39,6 +41,20 @@ services:
           "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
         ]
       interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build:
+      context: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/health"]
+      interval: 15s
       timeout: 3s
       retries: 5
 

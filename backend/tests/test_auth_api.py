@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from tests.helpers import ORGANIZER_EMAIL, PASSWORD, bearer, register
+from tests.helpers import ORGANIZER_EMAIL, PASSWORD, bearer, create_event, publish, register
 
 
 def test_health_check(client: TestClient) -> None:
@@ -114,3 +114,47 @@ def test_public_profile_returns_404(client: TestClient) -> None:
     response = client.get("/api/users/00000000-0000-0000-0000-000000000000")
 
     assert response.status_code == 404
+
+
+def test_logout_revokes_the_token(client: TestClient) -> None:
+    body = register(client)
+
+    logout = client.post("/api/auth/logout", headers=bearer(body))
+    after = client.get("/api/users/me", headers=bearer(body))
+
+    assert logout.status_code == 204
+    assert after.status_code == 401
+    assert after.json()["detail"] == "Token has been revoked"
+
+
+def test_logout_requires_a_valid_token(client: TestClient) -> None:
+    assert client.post("/api/auth/logout").status_code == 401
+
+    body = register(client)
+    assert client.post("/api/auth/logout", headers=bearer(body)).status_code == 204
+    # Повторный выход тем же токеном уже не принимается.
+    assert client.post("/api/auth/logout", headers=bearer(body)).status_code == 401
+
+
+def test_logout_does_not_affect_other_sessions(client: TestClient) -> None:
+    first = register(client)
+    second = client.post(
+        "/api/auth/login", json={"email": ORGANIZER_EMAIL, "password": PASSWORD}
+    ).json()
+
+    client.post("/api/auth/logout", headers=bearer(first))
+
+    assert client.get("/api/users/me", headers=bearer(second)).status_code == 200
+
+
+def test_revoked_token_is_ignored_for_anonymous_views(client: TestClient) -> None:
+    body = register(client)
+    event = create_event(client, bearer(body), capacity=5)
+    publish(client, event["id"], bearer(body))
+    client.post("/api/auth/logout", headers=bearer(body))
+
+    # Афиша остаётся доступной, но как анонимному пользователю.
+    response = client.get(f"/api/events/{event['id']}", headers=bearer(body))
+
+    assert response.status_code == 200
+    assert response.json()["liked_by_me"] is False

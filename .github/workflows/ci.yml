@@ -159,6 +159,9 @@ jobs:
     needs: docker
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      # В production-режиме compose требует собственный секрет подписи JWT.
+      SECRET_KEY: ci-${{ github.sha }}-deploy-secret
     steps:
       - uses: actions/checkout@v4
       - name: Start test environment with docker compose
@@ -173,6 +176,16 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://localhost:8000/health
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:5173/ | grep --quiet 'id="root"'; then
+              echo "Web is available after $attempt attempts"
+              break
+            fi
+            sleep 2
+          done
+          # SPA отдаётся nginx, а /api через него проксируется на backend.
+          curl --fail --silent http://localhost:5173/ | grep --quiet 'id="root"'
+          curl --fail --silent http://localhost:5173/api/events | jq --exit-status 'type == "array"' > /dev/null
           PASSWORD="$(head --bytes=24 /dev/urandom | base64)"
           TOKEN=$(curl --fail --silent --request POST http://localhost:8000/api/auth/register \
             --header "Content-Type: application/json" \

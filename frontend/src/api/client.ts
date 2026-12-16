@@ -1,5 +1,8 @@
 const TOKEN_KEY = "rendezvous.token";
 
+/** Событие окна: сервер ответил 401 на запрос с токеном — сессия истекла. */
+export const AUTH_EXPIRED_EVENT = "rendezvous:auth-expired";
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -53,6 +56,11 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
 
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
+    // Логин и регистрация передают token: null — их 401 означает неверный пароль.
+    if (response.status === 401 && token && options.token !== null) {
+      tokenStore.clear();
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    }
     const detail =
       payload && typeof payload === "object" && "detail" in payload
         ? String((payload as { detail: unknown }).detail)
