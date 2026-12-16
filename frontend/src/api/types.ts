@@ -1,4 +1,22 @@
 export type EventStatus = "draft" | "published" | "cancelled";
+
+/** Ответ списочных эндпоинтов: элементы страницы и общее количество. */
+export interface Page<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface Paging {
+  limit?: number;
+  offset?: number;
+}
+
+export interface SubscriptionDto {
+  organizer: UserDto;
+  created_at: string;
+}
 export type BookingStatus = "active" | "cancelled";
 
 export interface UserDto {
@@ -71,4 +89,5 @@ export interface EventFilters {
   q?: string;
   starts_after?: string;
   starts_before?: string;
+  subscribed?: boolean;
 }

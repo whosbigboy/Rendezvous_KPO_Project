@@ -56,14 +56,16 @@ export function EventDetailsPage() {
   }
 
   const data = event.data;
-  const activeBooking = bookings.data?.find(
+  const activeBooking = bookings.data?.items.find(
     (item) => item.event.id === data.id && item.booking.status === "active"
   );
-  const isSubscribed = subscriptions.data?.some((item) => item.organizer.id === data.organizer_id);
+  const isSubscribed =
+    subscriptions.data?.items.some((item) => item.organizer.id === data.organizer_id) ?? false;
   const isOwnEvent = user?.id === data.organizer_id;
   const soldOut = data.available_seats <= 0;
   const filled = Math.min(100, Math.round((data.booked_count / data.capacity) * 100));
-  const others: EventDto[] = similar.data?.filter((item) => item.id !== data.id).slice(0, 3) ?? [];
+  const others: EventDto[] =
+    similar.data?.items.filter((item) => item.id !== data.id).slice(0, 3) ?? [];
 
   return (
     <div className="fade">
@@ -102,15 +104,18 @@ export function EventDetailsPage() {
           </div>
 
           <div className={styles.organizer}>
-            <span className={styles.avatar}>{organizer.data?.name.charAt(0) ?? "R"}</span>
-            <div className={styles.who}>
-              <b>{organizer.data?.name ?? "Организатор"}</b>
-              <span>
-                {organizer.data?.events_count ?? 0} {eventsWord(organizer.data?.events_count ?? 0)}{" "}
-                · {organizer.data?.followers_count ?? 0}{" "}
-                {followersWord(organizer.data?.followers_count ?? 0)}
-              </span>
-            </div>
+            <Link to={`/organizers/${data.organizer_id}`} className={styles.whoLink}>
+              <span className={styles.avatar}>{organizer.data?.name.charAt(0) ?? "R"}</span>
+              <div className={styles.who}>
+                <b>{organizer.data?.name ?? "Организатор"}</b>
+                <span>
+                  {organizer.data?.events_count ?? 0}{" "}
+                  {eventsWord(organizer.data?.events_count ?? 0)} ·{" "}
+                  {organizer.data?.followers_count ?? 0}{" "}
+                  {followersWord(organizer.data?.followers_count ?? 0)}
+                </span>
+              </div>
+            </Link>
             {!isOwnEvent && (
               <button
                 type="button"

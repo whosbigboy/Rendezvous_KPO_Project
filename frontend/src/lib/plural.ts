@@ -18,3 +18,5 @@ export const followersWord = (count: number): string =>
   plural(count, ["подписчик", "подписчика", "подписчиков"]);
 
 export const seatsWord = (count: number): string => plural(count, ["место", "места", "мест"]);
+export const meetingsWord = (count: number): string =>
+  plural(count, ["встреча", "встречи", "встреч"]);
