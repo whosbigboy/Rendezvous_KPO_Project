@@ -1,18 +1,23 @@
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import {
   useCancelBooking,
-  useCreatedEvents,
   useMyBookings,
+  useMyEvents,
+  useMyEventsSummary,
   useMyLikes,
   useMyVisits,
   useNotifications,
+  usePublishEvent,
   useReadNotification,
   useUnreadCount
 } from "../api/hooks";
 import { useAuth } from "../auth/AuthContext";
 import { useOpenAuth } from "../components/AuthModal";
 import { EventCard, formatPrice, formatTime } from "../components/EventCard";
+import { EVENT_TYPES } from "../lib/eventTypes";
+import { eventsWord } from "../lib/plural";
 import styles from "./Account.module.css";
 
 const TABS = [
@@ -30,18 +35,21 @@ function formatDate(iso: string): string {
 }
 
 export function AccountPage() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const openAuth = useOpenAuth();
   const [params, setParams] = useSearchParams();
   const tab = (params.get("tab") ?? "bookings") as TabKey;
+  const [createdType, setCreatedType] = useState("");
 
   const bookings = useMyBookings();
   const visits = useMyVisits();
   const likes = useMyLikes();
-  const created = useCreatedEvents(user?.id);
+  const created = useMyEvents({ event_type: createdType || undefined });
+  const summary = useMyEventsSummary();
   const notifications = useNotifications();
   const unread = useUnreadCount();
   const cancel = useCancelBooking();
+  const publish = usePublishEvent();
   const read = useReadNotification();
 
   if (!user) {
@@ -59,6 +67,10 @@ export function AccountPage() {
   }
 
   const activeBookings = bookings.data?.filter((item) => item.booking.status === "active") ?? [];
+  // «Создано» = встречи в афише и отменённые: черновики в счётчик не входят.
+  const createdCount = (summary.data?.published ?? 0) + (summary.data?.cancelled ?? 0);
+  const badge =
+    createdCount > 0 ? `организатор · ${createdCount} ${eventsWord(createdCount)}` : "посетитель";
 
   return (
     <div className="fade">
@@ -66,9 +78,7 @@ export function AccountPage() {
         <span className={styles.big}>{user.name.charAt(0).toUpperCase()}</span>
         <div className={styles.who}>
           <h1>{user.name}</h1>
-          <span className={styles.role}>
-            {user.role === "organizer" ? "организатор" : "посетитель"}
-          </span>
+          <span className={styles.role}>{badge}</span>
           <p className="muted">{user.email}</p>
         </div>
         <div className={styles.stats}>
@@ -84,9 +94,10 @@ export function AccountPage() {
             <span>понравилось</span>
             <b>{likes.data?.length ?? 0}</b>
           </div>
-          <button type="button" className="btnPlain" onClick={logout}>
-            Выйти
-          </button>
+          <div>
+            <span>создано</span>
+            <b>{createdCount}</b>
+          </div>
         </div>
       </section>
 
@@ -152,20 +163,37 @@ export function AccountPage() {
         {tab === "created" && (
           <section className={styles.column}>
             <h2>Созданные и проведённые</h2>
-            {user.role !== "organizer" && (
-              <p className="muted">
-                Раздел доступен организаторам: роль выбирается при регистрации.
-              </p>
+            <div className={styles.filterRow}>
+              {EVENT_TYPES.map((item) => (
+                <button
+                  key={item.key || "all"}
+                  type="button"
+                  className={`chip ${createdType === item.key ? "chipActive" : ""}`}
+                  onClick={() => setCreatedType(item.key)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            {created.isLoading && <p className="muted">Загружаем…</p>}
+            {created.isError && (
+              <p className={styles.errorText}>Не удалось загрузить мероприятия</p>
             )}
             {created.data?.length === 0 && (
               <div className={styles.empty}>
-                <b>Здесь появятся ваши встречи</b>
-                Опубликованное мероприятие сразу попадает в афишу.
+                <b>
+                  {createdType ? "По этому типу пока ничего нет" : "Здесь появятся ваши встречи"}
+                </b>
+                Черновики идут первыми, затем опубликованные и отменённые.
               </div>
             )}
             {created.data?.map((event) => (
               <article key={event.id} className={styles.booking}>
-                <div className={`${styles.thumb} ${styles.thumbAlt}`} />
+                <div
+                  className={`${styles.thumb} ${
+                    event.status === "published" ? styles.thumbAlt : ""
+                  }`}
+                />
                 <div className={styles.info}>
                   <h3>
                     <Link to={`/events/${event.id}`}>{event.title}</Link>
@@ -175,12 +203,38 @@ export function AccountPage() {
                     {formatPrice(event.price)}
                   </p>
                   <div className={styles.foot}>
-                    <span className={styles.pill}>
-                      {event.status === "published" ? "в афише" : event.status}
+                    <span
+                      className={`${styles.pill} ${
+                        event.status === "draft"
+                          ? styles.pillDraft
+                          : event.status === "cancelled"
+                            ? styles.pillCancelled
+                            : ""
+                      }`}
+                    >
+                      {event.status === "published"
+                        ? "в афише"
+                        : event.status === "draft"
+                          ? "черновик"
+                          : "отменено"}
                     </span>
-                    <Link to={`/events/${event.id}/edit`} className="btnPlain">
-                      Редактировать
-                    </Link>
+                    <span className={styles.actionsRow}>
+                      {event.status !== "cancelled" && (
+                        <Link to={`/events/${event.id}/edit`} className="btnPlain">
+                          Редактировать
+                        </Link>
+                      )}
+                      {event.status === "draft" && (
+                        <button
+                          type="button"
+                          className="btnPlain"
+                          onClick={() => publish.mutate(event.id)}
+                          disabled={publish.isPending}
+                        >
+                          Опубликовать
+                        </button>
+                      )}
+                    </span>
                   </div>
                 </div>
               </article>

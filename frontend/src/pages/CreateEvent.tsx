@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import { useCreateEvent, usePublishEvent } from "../api/hooks";
 import { useAuth } from "../auth/AuthContext";
@@ -21,25 +21,12 @@ export function CreateEventPage() {
     return (
       <div className={styles.guest}>
         <h1>Новое мероприятие</h1>
-        <p className="muted">Создавать встречи могут зарегистрированные организаторы.</p>
+        <p className="muted">
+          Войдите в аккаунт — и сможете создать встречу: автор становится её организатором.
+        </p>
         <button type="button" className="btn btnSolid" onClick={openAuth}>
           Войти или зарегистрироваться
         </button>
-      </div>
-    );
-  }
-
-  if (user.role !== "organizer") {
-    return (
-      <div className={styles.guest}>
-        <h1>Нужна роль организатора</h1>
-        <p className="muted">
-          Вы вошли как посетитель. Роль меняется в настройках профиля — после этого форма создания
-          откроется.
-        </p>
-        <Link to="/settings" className="btn btnSolid">
-          Перейти в настройки
-        </Link>
       </div>
     );
   }

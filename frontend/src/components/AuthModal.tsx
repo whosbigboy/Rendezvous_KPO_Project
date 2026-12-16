@@ -10,7 +10,6 @@ import {
 import type { ReactNode } from "react";
 
 import { AUTH_EXPIRED_EVENT } from "../api/client";
-import type { Role } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import styles from "./AuthModal.module.css";
 
@@ -48,7 +47,6 @@ function AuthDialog({ onClose, notice }: { onClose: () => void; notice: string |
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState(DEMO_PASSWORD);
   const [name, setName] = useState("");
-  const [role, setRole] = useState<Role>("user");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -60,7 +58,7 @@ function AuthDialog({ onClose, notice }: { onClose: () => void; notice: string |
       if (mode === "login") {
         await login(email, password);
       } else {
-        await register({ email, name, password, role });
+        await register({ email, name, password });
       }
       onClose();
     } catch (cause) {
@@ -116,13 +114,6 @@ function AuthDialog({ onClose, notice }: { onClose: () => void; notice: string |
                   maxLength={100}
                   placeholder="Как вас представить"
                 />
-              </label>
-              <label className={styles.field}>
-                <span>Роль</span>
-                <select value={role} onChange={(event) => setRole(event.target.value as Role)}>
-                  <option value="user">Посетитель</option>
-                  <option value="organizer">Организатор</option>
-                </select>
               </label>
             </>
           )}

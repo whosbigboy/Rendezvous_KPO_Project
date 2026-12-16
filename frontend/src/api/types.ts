@@ -1,4 +1,3 @@
-export type Role = "user" | "organizer";
 export type EventStatus = "draft" | "published" | "cancelled";
 export type BookingStatus = "active" | "cancelled";
 
@@ -6,7 +5,6 @@ export interface UserDto {
   id: string;
   email?: string;
   name: string;
-  role: Role;
   created_at?: string;
 }
 
@@ -49,9 +47,14 @@ export interface MyBookingDto {
 export interface OrganizerDto {
   id: string;
   name: string;
-  role: Role;
   events_count?: number;
   followers_count?: number;
+}
+
+export interface EventCounts {
+  draft: number;
+  published: number;
+  cancelled: number;
 }
 
 export interface NotificationDto {

@@ -1,17 +1,15 @@
 import { useEffect, useState } from "react";
 
 import { useUpdateProfile } from "../api/hooks";
-import type { Role } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { useOpenAuth } from "../components/AuthModal";
 import styles from "./Page.module.css";
 
 export function SettingsPage() {
-  const { user, refresh } = useAuth();
+  const { user, refresh, logout } = useAuth();
   const openAuth = useOpenAuth();
   const update = useUpdateProfile();
   const [name, setName] = useState(user?.name ?? "");
-  const [role, setRole] = useState<Role>(user?.role ?? "user");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -19,7 +17,6 @@ export function SettingsPage() {
   useEffect(() => {
     if (user) {
       setName(user.name);
-      setRole(user.role);
     }
   }, [user]);
 
@@ -27,7 +24,7 @@ export function SettingsPage() {
     return (
       <div className={styles.guest}>
         <h1>Настройки профиля</h1>
-        <p className="muted">Имя и роль меняются после входа в аккаунт.</p>
+        <p className="muted">Имя меняется после входа в аккаунт.</p>
         <button type="button" className="btn btnSolid" onClick={openAuth}>
           Войти
         </button>
@@ -41,7 +38,7 @@ export function SettingsPage() {
     setError(null);
     setNotice(null);
     try {
-      await update.mutateAsync({ name: name.trim(), role });
+      await update.mutateAsync({ name: name.trim() });
       await refresh();
       setNotice("Профиль обновлён");
     } catch (cause) {
@@ -57,8 +54,8 @@ export function SettingsPage() {
         <span className={styles.eyebrow}>Кабинет</span>
         <h1>Настройки профиля</h1>
         <p className={styles.lead}>
-          Имя видно на странице встречи и в списках участников. Роль определяет, можете ли вы
-          создавать мероприятия.
+          Имя видно на странице встречи и в списках участников. Создавать мероприятия может любой
+          зарегистрированный пользователь: организатором вас делают собственные встречи.
         </p>
       </header>
 
@@ -80,19 +77,6 @@ export function SettingsPage() {
             />
           </label>
 
-          <label className={styles.field}>
-            <span>Роль</span>
-            <select value={role} onChange={(event) => setRole(event.target.value as Role)}>
-              <option value="user">Посетитель</option>
-              <option value="organizer">Организатор</option>
-            </select>
-          </label>
-
-          <p className={styles.hint}>
-            Организатор с опубликованными встречами не может стать посетителем — сначала отмените
-            мероприятия.
-          </p>
-
           {error && <p className={styles.error}>{error}</p>}
           {notice && <p className={styles.ok}>{notice}</p>}
 
@@ -102,6 +86,17 @@ export function SettingsPage() {
             </button>
           </div>
         </form>
+      </div>
+
+      <div className={`${styles.card} ${styles.signout}`}>
+        <h2>Выход из аккаунта</h2>
+        <p className={styles.hint}>
+          Токен будет отозван на сервере, а кеш личных данных очистится. Войти снова можно в любой
+          момент.
+        </p>
+        <button type="button" className={`btn ${styles.signoutButton}`} onClick={logout}>
+          Выйти из аккаунта
+        </button>
       </div>
     </div>
   );
