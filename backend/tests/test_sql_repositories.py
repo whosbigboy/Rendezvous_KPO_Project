@@ -13,7 +13,6 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, inspect, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -31,9 +30,11 @@ from app.repositories.sql import (
     SqlEventRepository,
     SqlLikeRepository,
     SqlNotificationRepository,
+    SqlRevokedTokenRepository,
     SqlSubscriptionRepository,
     SqlUserRepository,
 )
+from app.services.errors import ConflictError
 
 
 @pytest.fixture
@@ -148,10 +149,12 @@ def test_booking_repository_blocks_second_active_booking(session: Session) -> No
 
     repository = SqlBookingRepository(session)
     repository.add(Booking(event_id=event.id, user_id=visitor.id))
+    session.commit()
 
-    with pytest.raises(IntegrityError):
+    with pytest.raises(ConflictError, match="already booked"):
         repository.add(Booking(event_id=event.id, user_id=visitor.id))
-    session.rollback()
+    # Сессия откачена обработчиком, но первая бронь была зафиксирована.
+    assert repository.count_active(event.id) == 1
 
 
 def test_subscription_repository_pair_is_unique(session: Session) -> None:
@@ -235,6 +238,9 @@ def test_migrations_upgrade_downgrade_upgrade(tmp_path, monkeypatch) -> None:
         "events",
         "bookings",
         "subscriptions",
+        "likes",
+        "notifications",
+        "revoked_tokens",
         "alembic_version",
     }
 
@@ -246,3 +252,26 @@ def test_migrations_upgrade_downgrade_upgrade(tmp_path, monkeypatch) -> None:
         version = connection.execute(select(BookingRow.id)).all()
     assert version == []
     engine.dispose()
+
+
+def test_revoked_token_repository_keeps_only_live_entries(session: Session) -> None:
+    repository = SqlRevokedTokenRepository(session)
+    now = datetime.now(UTC)
+
+    repository.add("live-token", now + timedelta(hours=1))
+    repository.add("expired-token", now - timedelta(hours=1))
+
+    assert repository.is_revoked("live-token") is True
+    assert repository.is_revoked("expired-token") is False
+    assert repository.is_revoked("never-issued") is False
+
+
+def test_booking_repository_lock_event_is_noop_on_sqlite(session: Session) -> None:
+    users = SqlUserRepository(session)
+    organizer = make_user("org@example.com", UserRole.ORGANIZER)
+    users.add(organizer)
+    event = SqlEventRepository(session).add(make_event(organizer.id))
+
+    SqlBookingRepository(session).lock_event(event.id)
+
+    assert SqlEventRepository(session).get(event.id) is not None

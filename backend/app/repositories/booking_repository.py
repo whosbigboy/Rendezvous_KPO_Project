@@ -5,6 +5,10 @@ from app.models.booking import Booking, BookingStatus
 
 
 class BookingRepository(Protocol):
+    def lock_event(self, event_id: UUID) -> None:
+        """Блокирует строку мероприятия до конца транзакции (защита от гонок)."""
+        ...
+
     def add(self, booking: Booking) -> Booking: ...
 
     def save(self, booking: Booking) -> Booking: ...
@@ -23,6 +27,9 @@ class BookingRepository(Protocol):
 class InMemoryBookingRepository:
     def __init__(self) -> None:
         self._bookings: dict[UUID, Booking] = {}
+
+    def lock_event(self, event_id: UUID) -> None:
+        """В памяти гонок нет: блокировка не нужна."""
 
     def add(self, booking: Booking) -> Booking:
         self._bookings[booking.id] = booking

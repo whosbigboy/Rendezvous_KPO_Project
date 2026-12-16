@@ -25,6 +25,8 @@ class BookingService:
             starts_at = starts_at.replace(tzinfo=UTC)
         if starts_at <= datetime.now(UTC):
             raise ConflictError("Event has already started")
+        # Блокировка строки мероприятия сериализует параллельные заявки на места.
+        self._bookings.lock_event(event_id)
         if self._bookings.find_active(event_id, user_id) is not None:
             raise ConflictError("You have already booked this event")
         if self._bookings.count_active(event_id) >= event.capacity:

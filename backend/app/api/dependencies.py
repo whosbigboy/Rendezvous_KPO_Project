@@ -18,11 +18,16 @@ from app.repositories.notification_repository import (
     InMemoryNotificationRepository,
     NotificationRepository,
 )
+from app.repositories.revoked_token_repository import (
+    InMemoryRevokedTokenRepository,
+    RevokedTokenRepository,
+)
 from app.repositories.sql import (
     SqlBookingRepository,
     SqlEventRepository,
     SqlLikeRepository,
     SqlNotificationRepository,
+    SqlRevokedTokenRepository,
     SqlSubscriptionRepository,
     SqlUserRepository,
 )
@@ -47,6 +52,7 @@ _bookings: BookingRepository = InMemoryBookingRepository()
 _subscriptions: SubscriptionRepository = InMemorySubscriptionRepository()
 _likes: LikeRepository = InMemoryLikeRepository()
 _notifications: NotificationRepository = InMemoryNotificationRepository()
+_revoked_tokens: RevokedTokenRepository = InMemoryRevokedTokenRepository()
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -94,6 +100,10 @@ def get_notification_repository(session: SessionDep) -> NotificationRepository:
     return _notifications if session is None else SqlNotificationRepository(session)
 
 
+def get_revoked_token_repository(session: SessionDep) -> RevokedTokenRepository:
+    return _revoked_tokens if session is None else SqlRevokedTokenRepository(session)
+
+
 def get_event_service(
     events: Annotated[EventRepository, Depends(get_event_repository)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
@@ -103,8 +113,9 @@ def get_event_service(
 
 def get_auth_service(
     users: Annotated[UserRepository, Depends(get_user_repository)],
+    revoked: Annotated[RevokedTokenRepository, Depends(get_revoked_token_repository)],
 ) -> AuthService:
-    return AuthService(users)
+    return AuthService(users, revoked)
 
 
 def get_booking_service(
@@ -138,6 +149,7 @@ def get_notification_service(
 def get_optional_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
     users: Annotated[UserRepository, Depends(get_user_repository)],
+    revoked: Annotated[RevokedTokenRepository, Depends(get_revoked_token_repository)],
 ) -> User | None:
     """Пользователь, если токен передан и валиден; иначе запрос анонимный."""
     if credentials is None:
@@ -149,27 +161,47 @@ def get_optional_user(
         user_id = UUID(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
+    if _is_revoked(payload, revoked):
+        return None
     return users.get(user_id)
 
 
-def get_current_user(
+def get_token_payload(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
-    users: Annotated[UserRepository, Depends(get_user_repository)],
-) -> User:
+    revoked: Annotated[RevokedTokenRepository, Depends(get_revoked_token_repository)],
+) -> dict[str, object]:
+    """Расшифрованные claims токена; отозванный токен не принимается."""
     if credentials is None:
         raise UnauthorizedError("Authentication required")
     try:
         payload = decode_access_token(
             credentials.credentials, settings.secret_key, settings.token_issuer
         )
-        user_id = UUID(payload["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError) as error:
+    except jwt.PyJWTError as error:
+        raise UnauthorizedError("Invalid or expired token") from error
+    if _is_revoked(payload, revoked):
+        raise UnauthorizedError("Token has been revoked")
+    return payload
+
+
+def get_current_user(
+    payload: Annotated[dict[str, object], Depends(get_token_payload)],
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+) -> User:
+    try:
+        user_id = UUID(str(payload["sub"]))
+    except (KeyError, ValueError) as error:
         raise UnauthorizedError("Invalid or expired token") from error
 
     user = users.get(user_id)
     if user is None:
         raise UnauthorizedError("User no longer exists")
     return user
+
+
+def _is_revoked(payload: dict[str, object], revoked: RevokedTokenRepository) -> bool:
+    jti = payload.get("jti")
+    return not isinstance(jti, str) or revoked.is_revoked(jti)
 
 
 def require_organizer(

@@ -108,6 +108,17 @@ class LikeRow(Base):
     __table_args__ = (UniqueConstraint("event_id", "user_id", name="uq_likes_pair"),)
 
 
+class RevokedTokenRow(Base):
+    """Отозванные токены (выход из аккаунта). Запись живёт до истечения exp."""
+
+    __tablename__ = "revoked_tokens"
+
+    jti: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+
+
 class NotificationRow(Base):
     __tablename__ = "notifications"
 

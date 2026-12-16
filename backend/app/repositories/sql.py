@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.tables import (
@@ -16,6 +17,7 @@ from app.db.tables import (
     EventRow,
     LikeRow,
     NotificationRow,
+    RevokedTokenRow,
     SubscriptionRow,
     UserRow,
 )
@@ -25,6 +27,7 @@ from app.models.like import Like
 from app.models.notification import Notification, NotificationKind
 from app.models.subscription import Subscription
 from app.models.user import User, UserRole
+from app.services.errors import ConflictError
 
 
 def _as_utc(value: datetime) -> datetime:
@@ -95,7 +98,12 @@ class SqlUserRepository:
                 created_at=user.created_at,
             )
         )
-        self._session.flush()
+        try:
+            self._session.flush()
+        except IntegrityError as error:
+            # Параллельная регистрация того же e-mail: проверка выше уже пройдена.
+            self._session.rollback()
+            raise ConflictError("Email is already registered") from error
         return user
 
     def get(self, user_id: UUID) -> User | None:
@@ -183,6 +191,12 @@ class SqlBookingRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
+    def lock_event(self, event_id: UUID) -> None:
+        """SELECT ... FOR UPDATE: следующая заявка ждёт коммита текущей (PostgreSQL)."""
+        self._session.execute(
+            select(EventRow.id).where(EventRow.id == str(event_id)).with_for_update()
+        )
+
     def add(self, booking: Booking) -> Booking:
         self._session.add(
             BookingRow(
@@ -193,7 +207,12 @@ class SqlBookingRepository:
                 created_at=booking.created_at,
             )
         )
-        self._session.flush()
+        try:
+            self._session.flush()
+        except IntegrityError as error:
+            # Частичный уникальный индекс поймал дубль активной брони (гонка).
+            self._session.rollback()
+            raise ConflictError("You have already booked this event") from error
         return booking
 
     def save(self, booking: Booking) -> Booking:
@@ -258,7 +277,11 @@ class SqlSubscriptionRepository:
                 created_at=subscription.created_at,
             )
         )
-        self._session.flush()
+        try:
+            self._session.flush()
+        except IntegrityError:
+            # Подписка идемпотентна: пара уже сохранена параллельным запросом.
+            self._session.rollback()
         return subscription
 
     def get(self, follower_id: UUID, organizer_id: UUID) -> Subscription | None:
@@ -321,7 +344,15 @@ class SqlLikeRepository:
                 created_at=like.created_at,
             )
         )
-        self._session.flush()
+        try:
+            self._session.flush()
+        except IntegrityError:
+            # Лайк идемпотентен: параллельный запрос уже сохранил эту пару.
+            self._session.rollback()
+            existing = self.get(like.event_id, like.user_id)
+            if existing is None:
+                raise
+            return existing
         return like
 
     def remove(self, event_id: UUID, user_id: UUID) -> None:
@@ -409,3 +440,24 @@ class SqlNotificationRepository:
             )
             or 0
         )
+
+
+class SqlRevokedTokenRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def add(self, jti: str, expires_at: datetime) -> None:
+        # Записи с истёкшим exp не нужны: такой токен и так не пройдёт проверку.
+        now = datetime.now(UTC)
+        self._session.execute(delete(RevokedTokenRow).where(RevokedTokenRow.expires_at <= now))
+        if expires_at <= now:
+            return
+        self._session.add(RevokedTokenRow(jti=jti, expires_at=expires_at))
+        try:
+            self._session.flush()
+        except IntegrityError:
+            # Повторный выход тем же токеном: запись уже есть.
+            self._session.rollback()
+
+    def is_revoked(self, jti: str) -> bool:
+        return self._session.get(RevokedTokenRow, jti) is not None
