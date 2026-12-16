@@ -1,14 +1,21 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import { useOrganizers } from "../api/hooks";
-import { eventsWord, followersWord } from "../lib/plural";
+import { OrganizerCard } from "../components/OrganizerCard";
+import { Pager } from "../components/Pager";
 import styles from "./Organizers.module.css";
+
+const PAGE = 9;
 
 export function OrganizersPage() {
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
-  const organizers = useOrganizers({ q: query || undefined });
+  const [page, setPage] = useState(1);
+  const organizers = useOrganizers({
+    q: query || undefined,
+    limit: PAGE,
+    offset: (page - 1) * PAGE
+  });
 
   return (
     <div className="fade">
@@ -26,6 +33,7 @@ export function OrganizersPage() {
           onSubmit={(event) => {
             event.preventDefault();
             setQuery(draft.trim());
+            setPage(1);
           }}
         >
           <input
@@ -41,7 +49,7 @@ export function OrganizersPage() {
       <section className={styles.section}>
         {organizers.isLoading && <p className="muted">Загружаем организаторов…</p>}
         {organizers.isError && <p className={styles.error}>Не удалось загрузить организаторов</p>}
-        {organizers.data?.length === 0 && (
+        {organizers.data && organizers.data.items.length === 0 && (
           <div className={styles.empty}>
             {query
               ? "По этому имени никого не нашли — попробуйте другой запрос."
@@ -50,30 +58,11 @@ export function OrganizersPage() {
         )}
 
         <div className="grid3">
-          {organizers.data?.map((organizer) => (
-            <article key={organizer.id} className={styles.card}>
-              <div className={styles.cover} />
-              <div className={styles.body}>
-                <h3>{organizer.name}</h3>
-                <div className={styles.meta}>
-                  <span>
-                    {organizer.events_count ?? 0} {eventsWord(organizer.events_count ?? 0)}
-                  </span>
-                  <i>·</i>
-                  <span>
-                    {organizer.followers_count ?? 0} {followersWord(organizer.followers_count ?? 0)}
-                  </span>
-                </div>
-                <div className={styles.foot}>
-                  <span className="muted">Открыть профиль →</span>
-                  <Link to={`/organizers/${organizer.id}`} className="btnPlain">
-                    Смотреть
-                  </Link>
-                </div>
-              </div>
-            </article>
+          {organizers.data?.items.map((organizer) => (
+            <OrganizerCard key={organizer.id} organizer={organizer} />
           ))}
         </div>
+        <Pager page={page} pageSize={PAGE} total={organizers.data?.total ?? 0} onChange={setPage} />
       </section>
     </div>
   );

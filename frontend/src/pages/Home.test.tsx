@@ -1,7 +1,9 @@
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { EventDto, OrganizerDto } from "../api/types";
+import { tokenStore } from "../api/client";
+import type { EventDto, OrganizerDto, Page } from "../api/types";
 import { renderWithProviders } from "../test/utils";
 import { HomePage } from "./Home";
 
@@ -33,22 +35,46 @@ const organizers: OrganizerDto[] = [
   }
 ];
 
-function mockFetch() {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      const payload = url.includes("/users/organizers") ? organizers : events;
-      return new Response(JSON.stringify(payload), {
-        status: 200,
-        headers: { "Content-Type": "application/json" }
-      });
-    })
-  );
+const user = {
+  id: "33333333-3333-4333-8333-333333333333",
+  email: "ivan@example.com",
+  name: "Иван"
+};
+
+function page<T>(items: T[], extra: Partial<Page<T>> = {}): Page<T> {
+  return {
+    items,
+    total: extra.total ?? items.length,
+    limit: extra.limit ?? 9,
+    offset: extra.offset ?? 0
+  };
+}
+
+function mockFetch(options: { eventsTotal?: number } = {}) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    let payload: unknown;
+    if (url.startsWith("/api/users/me/subscriptions")) {
+      payload = page([]);
+    } else if (url.startsWith("/api/users/me")) {
+      payload = user;
+    } else if (url.includes("/users/organizers")) {
+      payload = page(organizers, { limit: 3 });
+    } else {
+      payload = page(events, { total: options.eventsTotal ?? events.length });
+    }
+    return new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
 }
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  tokenStore.clear();
 });
 
 describe("HomePage", () => {
@@ -59,16 +85,72 @@ describe("HomePage", () => {
     expect(await screen.findByText("Квартет у камина")).toBeInTheDocument();
     expect(await screen.findByText("Дом книги на Венце")).toBeInTheDocument();
     expect(screen.getByText("3 мероприятия")).toBeInTheDocument();
-    expect(screen.getByText("12 подписчиков")).toBeInTheDocument();
   });
 
   it("передаёт поисковый запрос в API", async () => {
+    const fetchMock = mockFetch();
+    renderWithProviders(<HomePage />);
+    await screen.findByText("Квартет у камина");
+
+    await userEvent.type(screen.getByLabelText("Поиск мероприятий"), "джаз");
+    await userEvent.click(screen.getByRole("button", { name: "Искать" }));
+
+    await waitFor(() => {
+      const urls = fetchMock.mock.calls.map(([input]) => String(input));
+      expect(
+        urls.some(
+          (url) => url.includes("/api/events?") && url.includes("q=%D0%B4%D0%B6%D0%B0%D0%B7")
+        )
+      ).toBe(true);
+    });
+  });
+
+  it("листает афишу постранично", async () => {
+    const fetchMock = mockFetch({ eventsTotal: 30 });
+    renderWithProviders(<HomePage />);
+    await screen.findByText("Квартет у камина");
+
+    await userEvent.click(screen.getByRole("button", { name: "2" }));
+
+    await waitFor(() => {
+      const urls = fetchMock.mock.calls.map(([input]) => String(input));
+      expect(urls.some((url) => url.includes("offset=9") && url.includes("/api/events"))).toBe(
+        true
+      );
+    });
+  });
+
+  it("просит войти при выборе фильтра «Подписки» для гостя", async () => {
     mockFetch();
     renderWithProviders(<HomePage />);
-
     await screen.findByText("Квартет у камина");
-    const fetchMock = vi.mocked(fetch);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/api/events");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+
+    await userEvent.click(screen.getByRole("button", { name: "Подписки" }));
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("вошедшему показывает подписки и кнопку каталога других авторов", async () => {
+    tokenStore.set("token-1");
+    const fetchMock = mockFetch();
+    renderWithProviders(<HomePage />);
+    await screen.findByText("Квартет у камина");
+
+    await userEvent.click(screen.getByRole("button", { name: "Подписки" }));
+
+    expect(await screen.findByText("Организаторы, на которых вы подписаны")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Посмотреть других организаторов" })).toHaveAttribute(
+      "href",
+      "/organizers"
+    );
+    await waitFor(() => {
+      const urls = fetchMock.mock.calls.map(([input]) => String(input));
+      expect(
+        urls.some((url) => url.includes("/api/events") && url.includes("subscribed=true"))
+      ).toBe(true);
+      expect(
+        urls.some((url) => url.includes("/users/organizers") && url.includes("subscribed=true"))
+      ).toBe(true);
+    });
   });
 });

@@ -85,6 +85,20 @@
   font-size: 18px;
 }
 
+.whoLink {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.whoLink:hover b {
+  color: var(--accent-dark);
+}
+
 .who {
   flex: 1;
 }

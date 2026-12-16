@@ -83,9 +83,9 @@ def test_my_likes_returns_only_published(client: TestClient) -> None:
 
     response = client.get("/api/users/me/likes", headers=bearer(visitor))
     assert response.status_code == 200
-    titles = [item["title"] for item in response.json()]
+    titles = [item["title"] for item in response.json()["items"]]
     assert titles == ["Published one"]
-    assert all(item["id"] != draft["id"] for item in response.json())
+    assert all(item["id"] != draft["id"] for item in response.json()["items"])
 
 
 def test_organizer_sees_like_count_on_own_event(client: TestClient) -> None:
@@ -95,5 +95,5 @@ def test_organizer_sees_like_count_on_own_event(client: TestClient) -> None:
     publish(client, event["id"], bearer(organizer))
     client.put(f"/api/events/{event['id']}/like", headers=bearer(visitor))
 
-    listed = client.get("/api/events").json()
+    listed = client.get("/api/events").json()["items"]
     assert [item["like_count"] for item in listed] == [1]

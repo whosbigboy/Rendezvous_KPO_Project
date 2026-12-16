@@ -1,0 +1,66 @@
+.card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cover {
+  height: 104px;
+  background: linear-gradient(135deg, #f0d3c4, #dfae97 55%, #bf7c62);
+}
+
+.card:nth-child(2n) .cover {
+  background: linear-gradient(135deg, #e9d9c6, #d8bd9f 60%, #b9946f);
+}
+
+.card:nth-child(3n) .cover {
+  background: linear-gradient(135deg, #eedfd4, #dcc0ad 55%, #c08a6f);
+}
+
+.body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.body h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 18px;
+  margin: 0;
+}
+
+.meta {
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  gap: 6px;
+}
+
+.meta i {
+  font-style: normal;
+  color: var(--peach-200);
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.subscribe {
+  padding: 7px 12px;
+  font-size: 12.5px;
+}
+
+.subscribe:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

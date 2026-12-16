@@ -1,0 +1,43 @@
+.pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+}
+
+.page,
+.current,
+.arrow {
+  min-width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  padding: 0 10px;
+}
+
+.page:hover,
+.arrow:hover:not(:disabled) {
+  border-color: var(--peach-200);
+  color: var(--accent-dark);
+}
+
+.current {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gap {
+  color: var(--muted);
+  padding: 0 2px;
+}

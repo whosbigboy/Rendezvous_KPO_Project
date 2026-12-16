@@ -1,23 +1,67 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useEvents, useOrganizers } from "../api/hooks";
 import { EventCard } from "../components/EventCard";
+import { OrganizerCard } from "../components/OrganizerCard";
+import { Pager } from "../components/Pager";
+import { useOpenAuth } from "../components/AuthModal";
+import { useAuth } from "../auth/AuthContext";
 import { EVENT_TYPES } from "../lib/eventTypes";
-import { eventsWord, followersWord } from "../lib/plural";
 import styles from "./Home.module.css";
 
+const EVENTS_PAGE = 9;
+const AUTHORS_PAGE = 3;
+
 export function HomePage() {
+  const { user } = useAuth();
+  const openAuth = useOpenAuth();
   const [type, setType] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [authorsPage, setAuthorsPage] = useState(1);
+
+  // Выход из аккаунта снимает фильтр «Подписки»: подписок у гостя нет.
+  useEffect(() => {
+    if (!user) {
+      setSubscribed(false);
+    }
+  }, [user]);
 
   const filters = useMemo(
-    () => ({ event_type: type || undefined, q: query || undefined }),
-    [type, query]
+    () => ({
+      event_type: type || undefined,
+      q: query || undefined,
+      subscribed: subscribed || undefined,
+      limit: EVENTS_PAGE,
+      offset: (page - 1) * EVENTS_PAGE
+    }),
+    [type, query, subscribed, page]
   );
   const events = useEvents(filters);
-  const organizers = useOrganizers();
+  const showFollowed = subscribed && Boolean(user);
+  const authors = useOrganizers({
+    subscribed: showFollowed || undefined,
+    limit: AUTHORS_PAGE,
+    offset: (authorsPage - 1) * AUTHORS_PAGE
+  });
+
+  const toggleSubscribed = () => {
+    if (!user) {
+      openAuth();
+      return;
+    }
+    setSubscribed((value) => !value);
+    setPage(1);
+    setAuthorsPage(1);
+  };
+
+  const resetPage = () => {
+    setPage(1);
+    setAuthorsPage(1);
+  };
 
   return (
     <div className="fade">
@@ -28,11 +72,48 @@ export function HomePage() {
           </h1>
           <p>Небольшие лекции, музыкальные вечера и прогулки — собранные в одном афише.</p>
         </div>
+      </section>
+
+      <div className={styles.filters}>
+        {EVENT_TYPES.map((item) => (
+          <button
+            key={item.key || "all"}
+            type="button"
+            className={`chip ${type === item.key ? "chipActive" : ""}`}
+            onClick={() => {
+              setType(item.key);
+              resetPage();
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={`chip ${subscribed ? "chipActive" : ""}`}
+          onClick={toggleSubscribed}
+        >
+          Подписки
+        </button>
+        {query && (
+          <button
+            type="button"
+            className="chip"
+            onClick={() => {
+              setQuery("");
+              resetPage();
+            }}
+          >
+            «{query}» ×
+          </button>
+        )}
+
         <form
           className={styles.search}
           onSubmit={(event) => {
             event.preventDefault();
             setQuery(draft.trim());
+            resetPage();
           }}
         >
           <input
@@ -43,43 +124,35 @@ export function HomePage() {
           />
           <button type="submit">Искать</button>
         </form>
-      </section>
-
-      <div className={styles.filters}>
-        {EVENT_TYPES.map((item) => (
-          <button
-            key={item.key || "all"}
-            type="button"
-            className={`chip ${type === item.key ? "chipActive" : ""}`}
-            onClick={() => setType(item.key)}
-          >
-            {item.label}
-          </button>
-        ))}
-        {query && (
-          <button type="button" className="chip" onClick={() => setQuery("")}>
-            «{query}» ×
-          </button>
-        )}
       </div>
 
       <section className={styles.section}>
         <div className="sectionTitle">
           <h2>Популярное сейчас</h2>
-          <span className="muted">{events.data ? `${events.data.length} событий` : ""}</span>
+          <span className="muted">{events.data ? `${events.data.total} событий` : ""}</span>
         </div>
 
         {events.isLoading && <p className="muted">Загружаем афишу…</p>}
         {events.isError && <p className={styles.error}>Не удалось загрузить афишу</p>}
-        {events.data && events.data.length === 0 && (
-          <p className="muted">По этому фильтру пока ничего нет — попробуйте другой.</p>
+        {events.data && events.data.items.length === 0 && (
+          <p className="muted">
+            {subscribed
+              ? "Среди ваших подписок пока нет подходящих встреч — посмотрите других авторов в каталоге."
+              : "По этому фильтру пока ничего нет — попробуйте другой."}
+          </p>
         )}
 
         <div className="grid3">
-          {events.data?.map((event) => (
+          {events.data?.items.map((event) => (
             <EventCard key={event.id} event={event} />
           ))}
         </div>
+        <Pager
+          page={page}
+          pageSize={EVENTS_PAGE}
+          total={events.data?.total ?? 0}
+          onChange={setPage}
+        />
       </section>
 
       <div className="divider">
@@ -88,39 +161,38 @@ export function HomePage() {
 
       <section id="organizers" className={styles.section}>
         <div className="sectionTitle">
-          <h2>Организаторы, за которыми следят</h2>
+          <h2>
+            {showFollowed
+              ? "Организаторы, на которых вы подписаны"
+              : "Организаторы, за которыми следят"}
+          </h2>
+          {showFollowed && (
+            <Link to="/organizers" className={styles.moreLink}>
+              Посмотреть других организаторов
+            </Link>
+          )}
         </div>
 
-        {organizers.isLoading && <p className="muted">Загружаем организаторов…</p>}
-        {organizers.data && organizers.data.length === 0 && (
-          <p className="muted">Пока нет организаторов с опубликованными встречами.</p>
+        {authors.isLoading && <p className="muted">Загружаем организаторов…</p>}
+        {authors.data && authors.data.items.length === 0 && (
+          <p className="muted">
+            {showFollowed
+              ? "Вы пока ни на кого не подписаны — загляните в каталог организаторов."
+              : "Пока нет авторов с опубликованными встречами."}
+          </p>
         )}
 
         <div className="grid3">
-          {organizers.data?.map((organizer) => (
-            <article key={organizer.id} className={styles.organizer}>
-              <div className={styles.organizerCover} />
-              <div className={styles.organizerBody}>
-                <h3>{organizer.name}</h3>
-                <div className={styles.meta}>
-                  <span>
-                    {organizer.events_count ?? 0} {eventsWord(organizer.events_count ?? 0)}
-                  </span>
-                  <i>·</i>
-                  <span>
-                    {organizer.followers_count ?? 0} {followersWord(organizer.followers_count ?? 0)}
-                  </span>
-                </div>
-                <div className={styles.organizerFoot}>
-                  <span className="muted">Открыть профиль →</span>
-                  <Link to={`/organizers/${organizer.id}`} className="btnPlain">
-                    Смотреть
-                  </Link>
-                </div>
-              </div>
-            </article>
+          {authors.data?.items.map((organizer) => (
+            <OrganizerCard key={organizer.id} organizer={organizer} />
           ))}
         </div>
+        <Pager
+          page={authorsPage}
+          pageSize={AUTHORS_PAGE}
+          total={authors.data?.total ?? 0}
+          onChange={setAuthorsPage}
+        />
       </section>
     </div>
   );

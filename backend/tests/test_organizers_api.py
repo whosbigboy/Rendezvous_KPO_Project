@@ -13,7 +13,7 @@ def test_organizers_list_counts_published_events(client: TestClient) -> None:
     create_event(client, bearer(organizer), title="Черновик")
     client.put(f"/api/users/{organizer['user']['id']}/subscription", headers=bearer(visitor))
 
-    cards = client.get("/api/users/organizers").json()
+    cards = client.get("/api/users/organizers").json()["items"]
 
     assert len(cards) == 1
     assert cards[0]["name"] == organizer["user"]["name"]
@@ -25,7 +25,7 @@ def test_organizers_list_counts_published_events(client: TestClient) -> None:
 def test_visitors_are_not_listed_as_organizers(client: TestClient) -> None:
     register(client, email=VISITOR_EMAIL)
 
-    assert client.get("/api/users/organizers").json() == []
+    assert client.get("/api/users/organizers").json()["items"] == []
 
 
 def test_organizers_sorted_by_followers(client: TestClient) -> None:
@@ -39,7 +39,7 @@ def test_organizers_sorted_by_followers(client: TestClient) -> None:
     for fan in (fan1, fan2):
         client.put(f"/api/users/{quiet['user']['id']}/subscription", headers=bearer(fan))
 
-    names = [card["name"] for card in client.get("/api/users/organizers").json()]
+    names = [card["name"] for card in client.get("/api/users/organizers").json()["items"]]
 
     assert names[0] == quiet["user"]["name"]
     assert popular["user"]["name"] in names
@@ -65,7 +65,7 @@ def test_organizers_search_by_name(client: TestClient) -> None:
         event = create_event(client, bearer(author))
         publish(client, event["id"], bearer(author))
 
-    cards = client.get("/api/users/organizers?q=анна").json()
+    cards = client.get("/api/users/organizers?q=анна").json()["items"]
 
     assert [card["name"] for card in cards] == ["Анна Книжная"]
 
@@ -79,8 +79,12 @@ def test_subscribed_scope_returns_only_followed_authors(client: TestClient) -> N
         publish(client, event["id"], bearer(author))
     client.put(f"/api/users/{anna['user']['id']}/subscription", headers=bearer(fan))
 
-    followed = client.get("/api/users/organizers?subscribed=true", headers=bearer(fan)).json()
-    empty = client.get("/api/users/organizers?subscribed=true", headers=bearer(boris)).json()
+    followed = client.get("/api/users/organizers?subscribed=true", headers=bearer(fan)).json()[
+        "items"
+    ]
+    empty = client.get("/api/users/organizers?subscribed=true", headers=bearer(boris)).json()[
+        "items"
+    ]
     guest = client.get("/api/users/organizers?subscribed=true")
 
     assert [card["id"] for card in followed] == [anna["user"]["id"]]

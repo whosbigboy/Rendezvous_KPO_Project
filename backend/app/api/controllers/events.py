@@ -11,17 +11,21 @@ from app.api.dependencies import (
     get_like_service,
     get_notification_service,
     get_optional_user,
+    get_subscription_repository,
 )
+from app.api.pagination import Page, paginate
 from app.api.presenters import event_to_response
 from app.models.event import Event
 from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
+from app.repositories.subscription_repository import SubscriptionRepository
 from app.schemas.event import (
     CreateEventRequest,
     EventResponse,
     UpdateEventRequest,
 )
 from app.schemas.like import LikeStateResponse
+from app.services.errors import UnauthorizedError
 from app.services.event_service import EventService
 from app.services.like_service import LikeService
 from app.services.notification_service import NotificationService
@@ -46,24 +50,36 @@ def _response(
     )
 
 
-@router.get("", response_model=list[EventResponse])
+@router.get("", response_model=Page[EventResponse])
 def list_events(
     service: Annotated[EventService, Depends(get_event_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
     likes: Annotated[LikeService, Depends(get_like_service)],
+    subscriptions: Annotated[SubscriptionRepository, Depends(get_subscription_repository)],
     viewer: CurrentUser,
     event_type: Annotated[str | None, Query(description="Тип мероприятия")] = None,
     starts_after: Annotated[datetime | None, Query(description="Начало окна поиска")] = None,
     starts_before: Annotated[datetime | None, Query(description="Конец окна поиска")] = None,
     q: Annotated[str | None, Query(description="Поиск по названию и описанию")] = None,
-) -> list[EventResponse]:
+    subscribed: Annotated[
+        bool, Query(description="Только встречи авторов, на которых я подписан")
+    ] = False,
+    limit: Annotated[int, Query(ge=1, le=100, description="Размер страницы")] = 9,
+    offset: Annotated[int, Query(ge=0, description="Смещение от начала списка")] = 0,
+) -> Page[EventResponse]:
     events = service.search(
         event_type=event_type,
         starts_after=starts_after,
         starts_before=starts_before,
         query=q,
     )
-    return [_response(event, bookings, likes, viewer) for event in events]
+    if subscribed:
+        if viewer is None:
+            raise UnauthorizedError("Authentication required")
+        followed = {item.organizer_id for item in subscriptions.list_by_follower(viewer.id)}
+        events = [event for event in events if event.organizer_id in followed]
+    items = [_response(event, bookings, likes, viewer) for event in events]
+    return paginate(items, limit, offset)
 
 
 @router.get("/{event_id}", response_model=EventResponse)

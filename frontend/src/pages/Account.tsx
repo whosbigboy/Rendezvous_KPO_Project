@@ -16,8 +16,9 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import { useOpenAuth } from "../components/AuthModal";
 import { EventCard, formatPrice, formatTime } from "../components/EventCard";
+import { Pager } from "../components/Pager";
 import { EVENT_TYPES } from "../lib/eventTypes";
-import { eventsWord } from "../lib/plural";
+import { meetingsWord } from "../lib/plural";
 import styles from "./Account.module.css";
 
 const TABS = [
@@ -40,13 +41,22 @@ export function AccountPage() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get("tab") ?? "bookings") as TabKey;
   const [createdType, setCreatedType] = useState("");
+  const [bookingPage, setBookingPage] = useState(1);
+  const [createdPage, setCreatedPage] = useState(1);
+  const [likesPage, setLikesPage] = useState(1);
+  const [visitsPage, setVisitsPage] = useState(1);
+  const [notifPage, setNotifPage] = useState(1);
 
-  const bookings = useMyBookings();
-  const visits = useMyVisits();
-  const likes = useMyLikes();
-  const created = useMyEvents({ event_type: createdType || undefined });
+  const bookings = useMyBookings({ limit: 10, offset: (bookingPage - 1) * 10 });
+  const visits = useMyVisits({ limit: 6, offset: (visitsPage - 1) * 6 });
+  const likes = useMyLikes({ limit: 6, offset: (likesPage - 1) * 6 });
+  const created = useMyEvents({
+    event_type: createdType || undefined,
+    limit: 6,
+    offset: (createdPage - 1) * 6
+  });
   const summary = useMyEventsSummary();
-  const notifications = useNotifications();
+  const notifications = useNotifications({ limit: 10, offset: (notifPage - 1) * 10 });
   const unread = useUnreadCount();
   const cancel = useCancelBooking();
   const publish = usePublishEvent();
@@ -66,11 +76,10 @@ export function AccountPage() {
     );
   }
 
-  const activeBookings = bookings.data?.filter((item) => item.booking.status === "active") ?? [];
   // «Создано» = встречи в афише и отменённые: черновики в счётчик не входят.
   const createdCount = (summary.data?.published ?? 0) + (summary.data?.cancelled ?? 0);
   const badge =
-    createdCount > 0 ? `организатор · ${createdCount} ${eventsWord(createdCount)}` : "посетитель";
+    createdCount > 0 ? `организатор · ${createdCount} ${meetingsWord(createdCount)}` : "посетитель";
 
   return (
     <div className="fade">
@@ -84,15 +93,15 @@ export function AccountPage() {
         <div className={styles.stats}>
           <div>
             <span>брони</span>
-            <b>{activeBookings.length}</b>
+            <b>{bookings.data?.total ?? 0}</b>
           </div>
           <div>
             <span>посещено</span>
-            <b>{visits.data?.length ?? 0}</b>
+            <b>{visits.data?.total ?? 0}</b>
           </div>
           <div>
             <span>понравилось</span>
-            <b>{likes.data?.length ?? 0}</b>
+            <b>{likes.data?.total ?? 0}</b>
           </div>
           <div>
             <span>создано</span>
@@ -122,13 +131,13 @@ export function AccountPage() {
           <section className={styles.column}>
             <h2>Мои брони</h2>
             {bookings.isLoading && <p className="muted">Загружаем…</p>}
-            {bookings.data?.length === 0 && (
+            {bookings.data?.items.length === 0 && (
               <div className={styles.empty}>
                 <b>Броней пока нет</b>
                 Выберите встречу в <Link to="/">афише</Link> и нажмите «Я приду».
               </div>
             )}
-            {bookings.data?.map(({ booking, event }) => (
+            {bookings.data?.items.map(({ booking, event }) => (
               <article key={booking.id} className={styles.booking}>
                 <div className={styles.thumb} />
                 <div className={styles.info}>
@@ -157,6 +166,12 @@ export function AccountPage() {
                 </div>
               </article>
             ))}
+            <Pager
+              page={bookingPage}
+              pageSize={10}
+              total={bookings.data?.total ?? 0}
+              onChange={setBookingPage}
+            />
           </section>
         )}
 
@@ -169,7 +184,10 @@ export function AccountPage() {
                   key={item.key || "all"}
                   type="button"
                   className={`chip ${createdType === item.key ? "chipActive" : ""}`}
-                  onClick={() => setCreatedType(item.key)}
+                  onClick={() => {
+                    setCreatedType(item.key);
+                    setCreatedPage(1);
+                  }}
                 >
                   {item.label}
                 </button>
@@ -179,7 +197,7 @@ export function AccountPage() {
             {created.isError && (
               <p className={styles.errorText}>Не удалось загрузить мероприятия</p>
             )}
-            {created.data?.length === 0 && (
+            {created.data?.items.length === 0 && (
               <div className={styles.empty}>
                 <b>
                   {createdType ? "По этому типу пока ничего нет" : "Здесь появятся ваши встречи"}
@@ -187,7 +205,7 @@ export function AccountPage() {
                 Черновики идут первыми, затем опубликованные и отменённые.
               </div>
             )}
-            {created.data?.map((event) => (
+            {created.data?.items.map((event) => (
               <article key={event.id} className={styles.booking}>
                 <div
                   className={`${styles.thumb} ${
@@ -239,53 +257,71 @@ export function AccountPage() {
                 </div>
               </article>
             ))}
+            <Pager
+              page={createdPage}
+              pageSize={6}
+              total={created.data?.total ?? 0}
+              onChange={setCreatedPage}
+            />
           </section>
         )}
 
         {tab === "likes" && (
           <section className={styles.column}>
             <h2>Понравившиеся</h2>
-            {likes.data?.length === 0 && (
+            {likes.data?.items.length === 0 && (
               <div className={styles.empty}>
                 <b>Ваше сердце пока никем не занято</b>
                 Отмечайте встречи сердечком — они появятся здесь.
               </div>
             )}
             <div className="grid3">
-              {likes.data?.map((event) => (
+              {likes.data?.items.map((event) => (
                 <EventCard key={event.id} event={event} />
               ))}
             </div>
+            <Pager
+              page={likesPage}
+              pageSize={6}
+              total={likes.data?.total ?? 0}
+              onChange={setLikesPage}
+            />
           </section>
         )}
 
         {tab === "visits" && (
           <section className={styles.column}>
             <h2>История посещений</h2>
-            {visits.data?.length === 0 && (
+            {visits.data?.items.length === 0 && (
               <div className={styles.empty}>
                 <b>Тут пока пусто</b>
                 После прошедших встреч здесь появится история.
               </div>
             )}
             <div className="grid3">
-              {visits.data?.map((event) => (
+              {visits.data?.items.map((event) => (
                 <EventCard key={event.id} event={event} />
               ))}
             </div>
+            <Pager
+              page={visitsPage}
+              pageSize={6}
+              total={visits.data?.total ?? 0}
+              onChange={setVisitsPage}
+            />
           </section>
         )}
 
         {tab === "notifications" && (
           <section className={styles.column}>
             <h2>Уведомления</h2>
-            {notifications.data?.length === 0 && (
+            {notifications.data?.items.length === 0 && (
               <div className={styles.empty}>
                 <b>Новых уведомлений нет</b>
                 Подпишитесь на организатора — узнаете о новых встречах первыми.
               </div>
             )}
-            {notifications.data?.map((item) => (
+            {notifications.data?.items.map((item) => (
               <article
                 key={item.id}
                 className={`${styles.notification} ${item.read_at ? styles.notificationRead : ""}`}
@@ -309,6 +345,12 @@ export function AccountPage() {
                 )}
               </article>
             ))}
+            <Pager
+              page={notifPage}
+              pageSize={10}
+              total={notifications.data?.total ?? 0}
+              onChange={setNotifPage}
+            />
           </section>
         )}
       </div>

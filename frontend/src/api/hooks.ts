@@ -4,30 +4,35 @@ import { useAuth } from "../auth/AuthContext";
 import { api } from "./client";
 import type {
   BookingDto,
+  EventCounts,
   EventDto,
   EventFilters,
   MyBookingDto,
   NotificationDto,
-  EventCounts,
   OrganizerDto,
+  Page,
+  Paging,
+  SubscriptionDto,
   UserDto
 } from "./types";
 
-function toSearch(filters: EventFilters): string {
+function toSearch(params: object): string {
   const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
-    if (value) {
-      search.set(key, value);
+  for (const [key, value] of Object.entries(params as Record<string, unknown>)) {
+    const printable =
+      typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+    if (printable && value !== "" && value !== false) {
+      search.set(key, String(value));
     }
   }
   const query = search.toString();
   return query ? `?${query}` : "";
 }
 
-export function useEvents(filters: EventFilters = {}) {
+export function useEvents(filters: EventFilters & Paging = {}) {
   return useQuery({
     queryKey: ["events", filters],
-    queryFn: () => api<EventDto[]>(`/events${toSearch(filters)}`)
+    queryFn: () => api<Page<EventDto>>(`/events${toSearch(filters)}`)
   });
 }
 
@@ -39,11 +44,10 @@ export function useEvent(id: string | undefined) {
   });
 }
 
-export function useOrganizers(params: { q?: string } = {}) {
-  const search = params.q ? `?q=${encodeURIComponent(params.q)}` : "";
+export function useOrganizers(params: { q?: string; subscribed?: boolean } & Paging = {}) {
   return useQuery({
-    queryKey: ["organizers", params.q ?? ""],
-    queryFn: () => api<OrganizerDto[]>(`/users/organizers${search}`)
+    queryKey: ["organizers", params],
+    queryFn: () => api<Page<OrganizerDto>>(`/users/organizers${toSearch(params)}`)
   });
 }
 
@@ -55,21 +59,20 @@ export function useOrganizer(id: string | undefined) {
   });
 }
 
-export function useCreatedEvents(organizerId: string | undefined) {
+export function useCreatedEvents(organizerId: string | undefined, paging: Paging = {}) {
   return useQuery({
-    queryKey: ["created-events", organizerId],
-    queryFn: () => api<EventDto[]>(`/users/${organizerId}/events`),
+    queryKey: ["created-events", organizerId, paging],
+    queryFn: () => api<Page<EventDto>>(`/users/${organizerId}/events${toSearch(paging)}`),
     enabled: Boolean(organizerId)
   });
 }
 
 /** Все встречи автора для личного кабинета: черновики, опубликованные и отменённые. */
-export function useMyEvents(filters: { event_type?: string } = {}) {
+export function useMyEvents(filters: { event_type?: string } & Paging = {}) {
   const { token } = useAuth();
-  const search = filters.event_type ? `?event_type=${encodeURIComponent(filters.event_type)}` : "";
   return useQuery({
-    queryKey: ["my-events", token, filters.event_type ?? ""],
-    queryFn: () => api<EventDto[]>(`/users/me/events${search}`, { token }),
+    queryKey: ["my-events", token, filters],
+    queryFn: () => api<Page<EventDto>>(`/users/me/events${toSearch(filters)}`, { token }),
     enabled: Boolean(token)
   });
 }
@@ -83,48 +86,49 @@ export function useMyEventsSummary() {
   });
 }
 
-export function useMyBookings() {
+export function useMyBookings(paging: Paging = {}) {
   const { token } = useAuth();
   return useQuery({
-    queryKey: ["my-bookings", token],
-    queryFn: () => api<MyBookingDto[]>("/users/me/bookings", { token }),
+    queryKey: ["my-bookings", token, paging],
+    queryFn: () => api<Page<MyBookingDto>>(`/users/me/bookings${toSearch(paging)}`, { token }),
     enabled: Boolean(token)
   });
 }
 
-export function useMyVisits() {
+export function useMyVisits(paging: Paging = {}) {
   const { token } = useAuth();
   return useQuery({
-    queryKey: ["my-visits", token],
-    queryFn: () => api<EventDto[]>("/users/me/visits", { token }),
+    queryKey: ["my-visits", token, paging],
+    queryFn: () => api<Page<EventDto>>(`/users/me/visits${toSearch(paging)}`, { token }),
     enabled: Boolean(token)
   });
 }
 
-export function useMyLikes() {
+export function useMyLikes(paging: Paging = {}) {
   const { token } = useAuth();
   return useQuery({
-    queryKey: ["my-likes", token],
-    queryFn: () => api<EventDto[]>("/users/me/likes", { token }),
+    queryKey: ["my-likes", token, paging],
+    queryFn: () => api<Page<EventDto>>(`/users/me/likes${toSearch(paging)}`, { token }),
     enabled: Boolean(token)
   });
 }
 
-export function useNotifications() {
+export function useNotifications(paging: Paging & { unread?: boolean } = { limit: 10 }) {
   const { token } = useAuth();
   return useQuery({
-    queryKey: ["notifications", token],
-    queryFn: () => api<NotificationDto[]>("/users/me/notifications", { token }),
-    enabled: Boolean(token)
-  });
-}
-
-export function useMySubscriptions() {
-  const { token } = useAuth();
-  return useQuery({
-    queryKey: ["my-subscriptions", token],
+    queryKey: ["notifications", token, paging],
     queryFn: () =>
-      api<{ organizer: UserDto; created_at: string }[]>("/users/me/subscriptions", { token }),
+      api<Page<NotificationDto>>(`/users/me/notifications${toSearch(paging)}`, { token }),
+    enabled: Boolean(token)
+  });
+}
+
+export function useMySubscriptions(paging: Paging = { limit: 100 }) {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ["my-subscriptions", token, paging],
+    queryFn: () =>
+      api<Page<SubscriptionDto>>(`/users/me/subscriptions${toSearch(paging)}`, { token }),
     enabled: Boolean(token)
   });
 }
@@ -202,8 +206,11 @@ export function useSubscribe() {
         token
       }),
     onSuccess: () => {
+      // Кнопка «Подписаться» читает мой список подписок — его тоже перезапрашиваем.
+      void client.invalidateQueries({ queryKey: ["my-subscriptions"] });
       void client.invalidateQueries({ queryKey: ["organizers"] });
       void client.invalidateQueries({ queryKey: ["organizer"] });
+      void client.invalidateQueries({ queryKey: ["events"] });
     }
   });
 }
@@ -245,6 +252,7 @@ export function useCreateEvent() {
       void client.invalidateQueries({ queryKey: ["created-events"] });
       void client.invalidateQueries({ queryKey: ["my-events"] });
       void client.invalidateQueries({ queryKey: ["my-events-summary"] });
+      void client.invalidateQueries({ queryKey: ["organizers"] });
     }
   });
 }
@@ -295,6 +303,7 @@ export function useCancelEvent() {
       void client.invalidateQueries({ queryKey: ["created-events"] });
       void client.invalidateQueries({ queryKey: ["my-events"] });
       void client.invalidateQueries({ queryKey: ["my-events-summary"] });
+      void client.invalidateQueries({ queryKey: ["organizers"] });
     }
   });
 }
@@ -308,6 +317,7 @@ export function useUpdateProfile() {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["profile"] });
       void client.invalidateQueries({ queryKey: ["organizer"] });
+      void client.invalidateQueries({ queryKey: ["organizers"] });
     }
   });
 }

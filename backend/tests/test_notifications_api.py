@@ -24,7 +24,9 @@ def test_publish_notifies_followers(client: TestClient) -> None:
 
     publish(client, event["id"], bearer(organizer))
 
-    notifications = client.get("/api/users/me/notifications", headers=bearer(follower)).json()
+    notifications = client.get("/api/users/me/notifications", headers=bearer(follower)).json()[
+        "items"
+    ]
     assert len(notifications) == 1
     assert notifications[0]["kind"] == "event_published"
     assert event["title"] in notifications[0]["message"]
@@ -39,7 +41,7 @@ def test_non_follower_receives_nothing(client: TestClient) -> None:
 
     publish(client, event["id"], bearer(organizer))
 
-    assert client.get("/api/users/me/notifications", headers=bearer(stranger)).json() == []
+    assert client.get("/api/users/me/notifications", headers=bearer(stranger)).json()["items"] == []
     assert client.get(
         "/api/users/me/notifications/unread-count", headers=bearer(stranger)
     ).json() == {"unread": 0}
@@ -55,7 +57,9 @@ def test_publishing_twice_does_not_duplicate_notifications(client: TestClient) -
     again = client.post(f"/api/events/{event['id']}/publish", headers=bearer(organizer))
 
     assert again.status_code == 409
-    notifications = client.get("/api/users/me/notifications", headers=bearer(follower)).json()
+    notifications = client.get("/api/users/me/notifications", headers=bearer(follower)).json()[
+        "items"
+    ]
     assert len(notifications) == 1
 
 
@@ -69,9 +73,9 @@ def test_unread_count_and_mark_read(client: TestClient) -> None:
     unread = client.get("/api/users/me/notifications/unread-count", headers=bearer(follower))
     assert unread.json() == {"unread": 1}
 
-    notification_id = client.get("/api/users/me/notifications", headers=bearer(follower)).json()[0][
-        "id"
-    ]
+    notification_id = client.get("/api/users/me/notifications", headers=bearer(follower)).json()[
+        "items"
+    ][0]["id"]
     marked = client.post(
         f"/api/users/me/notifications/{notification_id}/read", headers=bearer(follower)
     )
@@ -94,9 +98,9 @@ def test_cannot_read_foreign_notification(client: TestClient) -> None:
     _follow(client, follower, organizer)
     event = create_event(client, bearer(organizer))
     publish(client, event["id"], bearer(organizer))
-    notification_id = client.get("/api/users/me/notifications", headers=bearer(follower)).json()[0][
-        "id"
-    ]
+    notification_id = client.get("/api/users/me/notifications", headers=bearer(follower)).json()[
+        "items"
+    ][0]["id"]
 
     response = client.post(
         f"/api/users/me/notifications/{notification_id}/read", headers=bearer(stranger)
@@ -126,5 +130,5 @@ def test_visits_show_past_events_from_bookings(client: TestClient, repositories)
     publish(client, future_event["id"], bearer(organizer))
     client.post(f"/api/events/{future_event['id']}/bookings", headers=bearer(visitor))
 
-    visits = client.get("/api/users/me/visits", headers=bearer(visitor)).json()
+    visits = client.get("/api/users/me/visits", headers=bearer(visitor)).json()["items"]
     assert [item["title"] for item in visits] == [event["title"]]

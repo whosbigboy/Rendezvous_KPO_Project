@@ -17,6 +17,7 @@ from app.api.dependencies import (
     get_subscription_service,
     get_user_repository,
 )
+from app.api.pagination import Page, paginate
 from app.api.presenters import event_to_response
 from app.models.event import EventStatus
 from app.models.user import User
@@ -43,6 +44,9 @@ from app.services.subscription_service import SubscriptionService
 
 router = APIRouter(prefix="/users", tags=["users"])
 
+Limit = Annotated[int, Query(ge=1, le=100, description="Размер страницы")]
+Offset = Annotated[int, Query(ge=0, description="Смещение от начала списка")]
+
 
 @router.get("/me", response_model=UserResponse)
 def read_me(user: Annotated[User, Depends(get_current_user)]) -> UserResponse:
@@ -64,13 +68,15 @@ def update_me(
     return UserResponse.model_validate(updated)
 
 
-@router.get("/me/bookings", response_model=list[MyBookingResponse])
+@router.get("/me/bookings", response_model=Page[MyBookingResponse])
 def my_bookings(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[BookingService, Depends(get_booking_service)],
     events: Annotated[EventRepository, Depends(get_event_repository)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
-) -> list[MyBookingResponse]:
+    limit: Limit = 10,
+    offset: Offset = 0,
+) -> Page[MyBookingResponse]:
     items: list[MyBookingResponse] = []
     for booking in service.list_for_user(user.id):
         event = events.get(booking.event_id)
@@ -82,38 +88,46 @@ def my_bookings(
                 event=event_to_response(event, bookings.count_active(event.id)),
             )
         )
-    return items
+    return paginate(items, limit, offset)
 
 
-@router.get("/me/subscriptions", response_model=list[SubscriptionResponse])
+@router.get("/me/subscriptions", response_model=Page[SubscriptionResponse])
 def my_subscriptions(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[SubscriptionService, Depends(get_subscription_service)],
-) -> list[SubscriptionResponse]:
-    return [
+    limit: Limit = 6,
+    offset: Offset = 0,
+) -> Page[SubscriptionResponse]:
+    items = [
         SubscriptionResponse(
             organizer=UserPublicResponse.model_validate(organizer),
             created_at=subscription.created_at,
         )
         for subscription, organizer in service.list_for_follower(user.id)
     ]
+    return paginate(items, limit, offset)
 
 
-@router.get("/me/followers", response_model=list[UserPublicResponse])
+@router.get("/me/followers", response_model=Page[UserPublicResponse])
 def my_followers(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[SubscriptionService, Depends(get_subscription_service)],
-) -> list[UserPublicResponse]:
-    return [UserPublicResponse.model_validate(follower) for follower in service.followers(user.id)]
+    limit: Limit = 10,
+    offset: Offset = 0,
+) -> Page[UserPublicResponse]:
+    items = [UserPublicResponse.model_validate(follower) for follower in service.followers(user.id)]
+    return paginate(items, limit, offset)
 
 
-@router.get("/me/visits", response_model=list[EventResponse])
+@router.get("/me/visits", response_model=Page[EventResponse])
 def my_visits(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[BookingService, Depends(get_booking_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
     likes: Annotated[LikeService, Depends(get_like_service)],
-) -> list[EventResponse]:
+    limit: Limit = 6,
+    offset: Offset = 0,
+) -> Page[EventResponse]:
     """История посещений: прошедшие мероприятия, на которые была бронь."""
     items: list[EventResponse] = []
     for _, event in service.list_visits(user.id):
@@ -126,16 +140,18 @@ def my_visits(
                 liked_by_me=liked_by_me,
             )
         )
-    return items
+    return paginate(items, limit, offset)
 
 
-@router.get("/me/likes", response_model=list[EventResponse])
+@router.get("/me/likes", response_model=Page[EventResponse])
 def my_likes(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[LikeService, Depends(get_like_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
-) -> list[EventResponse]:
-    return [
+    limit: Limit = 6,
+    offset: Offset = 0,
+) -> Page[EventResponse]:
+    items = [
         event_to_response(
             event,
             bookings.count_active(event.id),
@@ -144,16 +160,19 @@ def my_likes(
         )
         for event in service.liked_events(user.id)
     ]
+    return paginate(items, limit, offset)
 
 
-@router.get("/me/events", response_model=list[EventResponse])
+@router.get("/me/events", response_model=Page[EventResponse])
 def my_events(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
     likes: Annotated[LikeService, Depends(get_like_service)],
     event_type: Annotated[str | None, Query(description="Тип мероприятия")] = None,
-) -> list[EventResponse]:
+    limit: Limit = 6,
+    offset: Offset = 0,
+) -> Page[EventResponse]:
     """Все встречи автора, включая черновики и отменённые; черновики идут первыми."""
     events = service.list_owned(user.id)
     if event_type:
@@ -169,7 +188,7 @@ def my_events(
                 liked_by_me=liked_by_me,
             )
         )
-    return items
+    return paginate(items, limit, offset)
 
 
 @router.get("/me/events/summary", response_model=EventCountsResponse)
@@ -185,16 +204,20 @@ def my_events_summary(
     )
 
 
-@router.get("/me/notifications", response_model=list[NotificationResponse])
+@router.get("/me/notifications", response_model=Page[NotificationResponse])
 def my_notifications(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[NotificationService, Depends(get_notification_service)],
-    limit: Annotated[int, Query(ge=1, le=200, description="Сколько последних отдать")] = 50,
-) -> list[NotificationResponse]:
-    return [
+    unread: Annotated[bool, Query(description="Только непрочитанные")] = False,
+    limit: Limit = 10,
+    offset: Offset = 0,
+) -> Page[NotificationResponse]:
+    items = [
         NotificationResponse.model_validate(item)
-        for item in service.list_for_user(user.id, limit=limit)
+        for item in service.list_for_user(user.id, limit=100_000)
+        if not unread or item.read_at is None
     ]
+    return paginate(items, limit, offset)
 
 
 @router.get("/me/notifications/unread-count", response_model=UnreadCountResponse)
@@ -233,7 +256,7 @@ def _organizer_card(
     )
 
 
-@router.get("/organizers", response_model=list[OrganizerResponse])
+@router.get("/organizers", response_model=Page[OrganizerResponse])
 def list_organizers(
     users: Annotated[UserRepository, Depends(get_user_repository)],
     events: Annotated[EventRepository, Depends(get_event_repository)],
@@ -241,7 +264,9 @@ def list_organizers(
     viewer: Annotated[User | None, Depends(get_optional_user)],
     q: Annotated[str | None, Query(description="Поиск по имени")] = None,
     subscribed: Annotated[bool, Query(description="Только мои подписки")] = False,
-) -> list[OrganizerResponse]:
+    limit: Limit = 9,
+    offset: Offset = 0,
+) -> Page[OrganizerResponse]:
     """Каталог авторов: все с опубликованными встречами или только мои подписки."""
     if subscribed:
         if viewer is None:
@@ -254,7 +279,8 @@ def list_organizers(
         needle = q.strip().casefold()
         authors = [user for user in authors if needle in user.name.casefold()]
     cards = [_organizer_card(user, events, subscriptions) for user in authors]
-    return sorted(cards, key=lambda card: (-card.followers_count, card.name))
+    ordered = sorted(cards, key=lambda card: (-card.followers_count, card.name))
+    return paginate(ordered, limit, offset)
 
 
 @router.get("/{user_id}", response_model=UserPublicResponse | OrganizerResponse)
@@ -272,16 +298,19 @@ def public_profile(
     return UserPublicResponse.model_validate(user)
 
 
-@router.get("/{user_id}/events", response_model=list[EventResponse])
+@router.get("/{user_id}/events", response_model=Page[EventResponse])
 def organizer_events(
     user_id: UUID,
     service: Annotated[EventService, Depends(get_event_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
-) -> list[EventResponse]:
-    return [
+    limit: Limit = 6,
+    offset: Offset = 0,
+) -> Page[EventResponse]:
+    items = [
         event_to_response(event, bookings.count_active(event.id))
         for event in service.list_by_organizer(user_id)
     ]
+    return paginate(items, limit, offset)
 
 
 @router.put("/{user_id}/subscription", status_code=status.HTTP_204_NO_CONTENT)

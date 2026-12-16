@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { useCreatedEvents, useMySubscriptions, useOrganizer, useSubscribe } from "../api/hooks";
 import { useAuth } from "../auth/AuthContext";
 import { useAuthGate } from "../components/AuthModal";
 import { EventCard } from "../components/EventCard";
+import { Pager } from "../components/Pager";
 import styles from "./Organizer.module.css";
 
 export function OrganizerPage() {
@@ -11,11 +13,13 @@ export function OrganizerPage() {
   const gate = useAuthGate();
   const { user } = useAuth();
   const organizer = useOrganizer(id);
-  const events = useCreatedEvents(id);
+  const [page, setPage] = useState(1);
+  const PAGE = 6;
+  const events = useCreatedEvents(id, { limit: PAGE, offset: (page - 1) * PAGE });
   const subscriptions = useMySubscriptions();
   const subscribe = useSubscribe();
 
-  const isSubscribed = subscriptions.data?.some((item) => item.organizer.id === id);
+  const isSubscribed = subscriptions.data?.items.some((item) => item.organizer.id === id) ?? false;
   const isOwn = user?.id === id;
 
   if (organizer.isLoading) {
@@ -72,12 +76,15 @@ export function OrganizerPage() {
         <div className="sectionTitle">
           <h2>Ближайшие встречи</h2>
         </div>
-        {events.data?.length === 0 && <p className="muted">Опубликованных встреч пока нет.</p>}
+        {events.data?.items.length === 0 && (
+          <p className="muted">Опубликованных встреч пока нет.</p>
+        )}
         <div className="grid3">
-          {events.data?.map((event) => (
+          {events.data?.items.map((event) => (
             <EventCard key={event.id} event={event} />
           ))}
         </div>
+        <Pager page={page} pageSize={PAGE} total={events.data?.total ?? 0} onChange={setPage} />
       </section>
     </div>
   );

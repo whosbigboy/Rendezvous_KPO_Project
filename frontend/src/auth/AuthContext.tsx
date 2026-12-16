@@ -71,11 +71,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const apply = useCallback((payload: AuthResponse) => {
-    tokenStore.set(payload.access_token);
-    setToken(payload.access_token);
-    setUser(payload.user);
-  }, []);
+  const apply = useCallback(
+    (payload: AuthResponse) => {
+      tokenStore.set(payload.access_token);
+      // Кеш гостя помнит liked_by_me=false и старые счётчики — после входа его сбрасываем.
+      queryClient.clear();
+      setToken(payload.access_token);
+      setUser(payload.user);
+    },
+    [queryClient]
+  );
 
   const login = useCallback(
     async (email: string, password: string) => {
