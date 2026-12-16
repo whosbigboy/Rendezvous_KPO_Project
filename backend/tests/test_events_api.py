@@ -139,7 +139,7 @@ def test_list_events_returns_only_published_sorted_by_date(client: TestClient) -
     response = client.get("/api/events")
 
     assert response.status_code == 200
-    assert [item["title"] for item in response.json()] == ["Раньше", "Позже"]
+    assert [item["title"] for item in response.json()["items"]] == ["Раньше", "Позже"]
 
 
 def test_list_events_filters_by_type_date_and_query(client: TestClient) -> None:
@@ -154,10 +154,10 @@ def test_list_events_filters_by_type_date_and_query(client: TestClient) -> None:
     publish(client, concert["id"], headers)
     publish(client, meetup["id"], headers)
 
-    by_type = client.get("/api/events", params={"event_type": "concert"}).json()
-    by_query = client.get("/api/events", params={"q": "python"}).json()
+    by_type = client.get("/api/events", params={"event_type": "concert"}).json()["items"]
+    by_query = client.get("/api/events", params={"q": "python"}).json()["items"]
     until = (datetime.now(UTC) + timedelta(days=7)).isoformat()
-    by_date = client.get("/api/events", params={"starts_before": until}).json()
+    by_date = client.get("/api/events", params={"starts_before": until}).json()["items"]
 
     assert [item["id"] for item in by_type] == [concert["id"]]
     assert [item["id"] for item in by_query] == [meetup["id"]]
@@ -222,5 +222,5 @@ def test_organizer_events_are_public(client: TestClient) -> None:
     response = client.get(f"/api/users/{organizer['user']['id']}/events")
 
     assert response.status_code == 200
-    assert [event["title"] for event in response.json()] == ["Видимое"]
-    assert hidden["title"] not in [event["title"] for event in response.json()]
+    assert [event["title"] for event in response.json()["items"]] == ["Видимое"]
+    assert hidden["title"] not in [event["title"] for event in response.json()["items"]]

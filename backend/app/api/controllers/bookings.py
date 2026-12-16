@@ -1,13 +1,14 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.api.dependencies import (
     get_booking_service,
     get_current_user,
     get_user_repository,
 )
+from app.api.pagination import Page, paginate
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 from app.schemas.booking import BookingResponse
@@ -40,17 +41,19 @@ def cancel_my_booking(
     service.cancel(event_id, user.id)
 
 
-@router.get("/{event_id}/participants", response_model=list[UserPublicResponse])
+@router.get("/{event_id}/participants", response_model=Page[UserPublicResponse])
 def list_participants(
     event_id: UUID,
     organizer: Annotated[User, Depends(get_current_user)],
     service: Annotated[BookingService, Depends(get_booking_service)],
     users: Annotated[UserRepository, Depends(get_user_repository)],
-) -> list[UserPublicResponse]:
+    limit: Annotated[int, Query(ge=1, le=100, description="Размер страницы")] = 10,
+    offset: Annotated[int, Query(ge=0, description="Смещение от начала списка")] = 0,
+) -> Page[UserPublicResponse]:
     bookings = service.list_for_event(event_id, organizer.id)
     participants = []
     for booking in bookings:
         user = users.get(booking.user_id)
         if user is not None:
             participants.append(UserPublicResponse.model_validate(user))
-    return participants
+    return paginate(participants, limit, offset)

@@ -129,7 +129,7 @@ def test_my_bookings_include_event_card(client: TestClient) -> None:
     response = client.get("/api/users/me/bookings", headers=bearer(visitor))
 
     assert response.status_code == 200
-    items = response.json()
+    items = response.json()["items"]
     assert len(items) == 1
     assert items[0]["event"]["title"] == "Бронируемое"
     assert items[0]["booking"]["status"] == "active"
@@ -147,7 +147,7 @@ def test_participants_are_visible_only_to_organizer(client: TestClient) -> None:
     visitor_view = client.get(f"/api/events/{event['id']}/participants", headers=bearer(visitor))
 
     assert owner_view.status_code == 200
-    assert owner_view.json() == [{"id": visitor["user"]["id"], "name": "Гость"}]
+    assert owner_view.json()["items"] == [{"id": visitor["user"]["id"], "name": "Гость"}]
     assert visitor_view.status_code == 403
 
 

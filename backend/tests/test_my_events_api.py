@@ -16,7 +16,7 @@ def test_my_events_lists_drafts_first_and_includes_cancelled(client: TestClient)
     draft_late = create_event(client, headers, title="Черновик поздний", starts_at=future(30))
     create_event(client, headers, title="Черновик ранний")
 
-    items = client.get("/api/users/me/events", headers=headers).json()
+    items = client.get("/api/users/me/events", headers=headers).json()["items"]
 
     assert [item["title"] for item in items[:2]] == ["Черновик ранний", "Черновик поздний"]
     statuses = {item["title"]: item["status"] for item in items}
@@ -31,7 +31,7 @@ def test_my_events_filters_by_type(client: TestClient) -> None:
     create_event(client, headers, title="Лекция", event_type="lecture")
     create_event(client, headers, title="Концерт", event_type="music")
 
-    items = client.get("/api/users/me/events?event_type=music", headers=headers).json()
+    items = client.get("/api/users/me/events?event_type=music", headers=headers).json()["items"]
 
     assert [item["title"] for item in items] == ["Концерт"]
 
@@ -39,7 +39,7 @@ def test_my_events_filters_by_type(client: TestClient) -> None:
 def test_my_events_are_private(client: TestClient) -> None:
     stranger = register(client, email=VISITOR_EMAIL)
     assert client.get("/api/users/me/events").status_code == 401
-    assert client.get("/api/users/me/events", headers=bearer(stranger)).json() == []
+    assert client.get("/api/users/me/events", headers=bearer(stranger)).json()["items"] == []
 
 
 def test_public_profile_does_not_expose_drafts(client: TestClient) -> None:
@@ -48,7 +48,7 @@ def test_public_profile_does_not_expose_drafts(client: TestClient) -> None:
     visible = create_event(client, bearer(author), title="Афиша")
     publish(client, visible["id"], bearer(author))
 
-    events = client.get(f"/api/users/{author['user']['id']}/events").json()
+    events = client.get(f"/api/users/{author['user']['id']}/events").json()["items"]
 
     assert [item["title"] for item in events] == ["Афиша"]
 
