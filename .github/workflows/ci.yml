@@ -185,7 +185,7 @@ jobs:
           done
           # SPA отдаётся nginx, а /api через него проксируется на backend.
           curl --fail --silent http://localhost:5173/ | grep --quiet 'id="root"'
-          curl --fail --silent http://localhost:5173/api/events | jq --exit-status 'type == "array"' > /dev/null
+          curl --fail --silent http://localhost:5173/api/events | jq --exit-status '.items | type == "array"' > /dev/null
           PASSWORD="$(head --bytes=24 /dev/urandom | base64)"
           TOKEN=$(curl --fail --silent --request POST http://localhost:8000/api/auth/register \
             --header "Content-Type: application/json" \
