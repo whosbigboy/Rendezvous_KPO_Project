@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.security import decode_access_token
 from app.db.session import database
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.repositories.booking_repository import BookingRepository, InMemoryBookingRepository
 from app.repositories.event_repository import EventRepository, InMemoryEventRepository
 from app.repositories.like_repository import InMemoryLikeRepository, LikeRepository
@@ -38,7 +38,7 @@ from app.repositories.subscription_repository import (
 from app.repositories.user_repository import InMemoryUserRepository, UserRepository
 from app.services.auth_service import AuthService
 from app.services.booking_service import BookingService
-from app.services.errors import AccessDeniedError, UnauthorizedError
+from app.services.errors import UnauthorizedError
 from app.services.event_service import EventService
 from app.services.like_service import LikeService
 from app.services.notification_service import NotificationService
@@ -202,11 +202,3 @@ def get_current_user(
 def _is_revoked(payload: dict[str, object], revoked: RevokedTokenRepository) -> bool:
     jti = payload.get("jti")
     return not isinstance(jti, str) or revoked.is_revoked(jti)
-
-
-def require_organizer(
-    user: Annotated[User, Depends(get_current_user)],
-) -> User:
-    if user.role is not UserRole.ORGANIZER:
-        raise AccessDeniedError("Only organizers can perform this action")
-    return user

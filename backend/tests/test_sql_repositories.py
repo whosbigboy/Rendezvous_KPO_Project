@@ -24,7 +24,7 @@ from app.models.event import Event, EventStatus
 from app.models.like import Like
 from app.models.notification import Notification, NotificationKind
 from app.models.subscription import Subscription
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.repositories.sql import (
     SqlBookingRepository,
     SqlEventRepository,
@@ -52,8 +52,8 @@ def session() -> Session:
     engine.dispose()
 
 
-def make_user(email: str = "user@example.com", role: UserRole = UserRole.USER) -> User:
-    return User(email=email, name="Тест", password_hash="hash", role=role)
+def make_user(email: str = "user@example.com") -> User:
+    return User(email=email, name="Тест", password_hash="hash")
 
 
 def make_event(organizer_id, **overrides) -> Event:
@@ -76,7 +76,6 @@ def test_user_repository_roundtrip(session: Session) -> None:
     stored = repository.get(user.id)
     assert stored is not None
     assert stored.email == user.email
-    assert stored.role is UserRole.USER
     assert stored.created_at.tzinfo is not None
     assert repository.get_by_email("user@example.com") is not None
     assert [item.id for item in repository.list()] == [user.id]
@@ -92,7 +91,7 @@ def test_user_repository_rejects_duplicate_email(session: Session) -> None:
 
 def test_event_repository_crud_and_queries(session: Session) -> None:
     users = SqlUserRepository(session)
-    organizer = make_user("org@example.com", UserRole.ORGANIZER)
+    organizer = make_user("org@example.com")
     users.add(organizer)
     repository = SqlEventRepository(session)
 
@@ -118,7 +117,7 @@ def test_event_repository_save_unknown_event(session: Session) -> None:
 
 def test_booking_repository_counts_only_active(session: Session) -> None:
     users = SqlUserRepository(session)
-    organizer = make_user("org@example.com", UserRole.ORGANIZER)
+    organizer = make_user("org@example.com")
     visitor = make_user("visitor@example.com")
     users.add(organizer)
     users.add(visitor)
@@ -141,7 +140,7 @@ def test_booking_repository_counts_only_active(session: Session) -> None:
 
 def test_booking_repository_blocks_second_active_booking(session: Session) -> None:
     users = SqlUserRepository(session)
-    organizer = make_user("org@example.com", UserRole.ORGANIZER)
+    organizer = make_user("org@example.com")
     visitor = make_user("visitor@example.com")
     users.add(organizer)
     users.add(visitor)
@@ -159,7 +158,7 @@ def test_booking_repository_blocks_second_active_booking(session: Session) -> No
 
 def test_subscription_repository_pair_is_unique(session: Session) -> None:
     users = SqlUserRepository(session)
-    organizer = make_user("org@example.com", UserRole.ORGANIZER)
+    organizer = make_user("org@example.com")
     follower = make_user("follower@example.com")
     users.add(organizer)
     users.add(follower)
@@ -183,7 +182,7 @@ def test_subscription_repository_pair_is_unique(session: Session) -> None:
 
 def test_like_repository_counts_and_lists(session: Session) -> None:
     users = SqlUserRepository(session)
-    organizer = make_user("org@example.com", UserRole.ORGANIZER)
+    organizer = make_user("org@example.com")
     visitor = make_user("visitor@example.com")
     users.add(organizer)
     users.add(visitor)
@@ -268,7 +267,7 @@ def test_revoked_token_repository_keeps_only_live_entries(session: Session) -> N
 
 def test_booking_repository_lock_event_is_noop_on_sqlite(session: Session) -> None:
     users = SqlUserRepository(session)
-    organizer = make_user("org@example.com", UserRole.ORGANIZER)
+    organizer = make_user("org@example.com")
     users.add(organizer)
     event = SqlEventRepository(session).add(make_event(organizer.id))
 

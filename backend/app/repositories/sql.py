@@ -26,7 +26,7 @@ from app.models.event import Event, EventStatus
 from app.models.like import Like
 from app.models.notification import Notification, NotificationKind
 from app.models.subscription import Subscription
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.services.errors import ConflictError
 
 
@@ -41,7 +41,6 @@ def user_to_domain(row: UserRow) -> User:
         email=row.email,
         name=row.name,
         password_hash=row.password_hash,
-        role=UserRole(row.role),
         created_at=_as_utc(row.created_at),
     )
 
@@ -94,7 +93,6 @@ class SqlUserRepository:
                 email=user.email,
                 name=user.name,
                 password_hash=user.password_hash,
-                role=user.role.value,
                 created_at=user.created_at,
             )
         )
@@ -115,7 +113,6 @@ class SqlUserRepository:
         if row is None:
             raise KeyError(user.id)
         row.name = user.name
-        row.role = user.role.value
         self._session.flush()
         return user
 

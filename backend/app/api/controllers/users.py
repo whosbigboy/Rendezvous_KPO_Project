@@ -12,19 +12,20 @@ from app.api.dependencies import (
     get_event_service,
     get_like_service,
     get_notification_service,
+    get_optional_user,
     get_subscription_repository,
     get_subscription_service,
     get_user_repository,
 )
 from app.api.presenters import event_to_response
 from app.models.event import EventStatus
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.event_repository import EventRepository
 from app.repositories.subscription_repository import SubscriptionRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.booking import BookingResponse, MyBookingResponse
-from app.schemas.event import EventResponse
+from app.schemas.event import EventCountsResponse, EventResponse
 from app.schemas.notification import NotificationResponse, UnreadCountResponse
 from app.schemas.subscription import SubscriptionResponse
 from app.schemas.user import (
@@ -34,7 +35,7 @@ from app.schemas.user import (
     UserResponse,
 )
 from app.services.booking_service import BookingService
-from app.services.errors import ConflictError, NotFoundError
+from app.services.errors import NotFoundError, UnauthorizedError
 from app.services.event_service import EventService
 from app.services.like_service import LikeService
 from app.services.notification_service import NotificationService
@@ -53,18 +54,12 @@ def update_me(
     data: UpdateProfileRequest,
     user: Annotated[User, Depends(get_current_user)],
     users: Annotated[UserRepository, Depends(get_user_repository)],
-    events: Annotated[EventRepository, Depends(get_event_repository)],
 ) -> UserResponse:
-    """Имя меняется свободно; из организатора в посетителя — только без встреч."""
+    """В профиле меняется только имя."""
     changes = data.model_dump(exclude_unset=True, exclude_none=True)
     updated = user
     if "name" in changes:
         updated = replace(updated, name=str(changes["name"]).strip())
-    new_role = changes.get("role")
-    if new_role is not None and new_role is not user.role:
-        if new_role is UserRole.USER and events.list_by_organizer(user.id):
-            raise ConflictError("Organizer with events cannot become a visitor")
-        updated = replace(updated, role=new_role)
     users.save(updated)
     return UserResponse.model_validate(updated)
 
@@ -151,6 +146,45 @@ def my_likes(
     ]
 
 
+@router.get("/me/events", response_model=list[EventResponse])
+def my_events(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[EventService, Depends(get_event_service)],
+    bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
+    likes: Annotated[LikeService, Depends(get_like_service)],
+    event_type: Annotated[str | None, Query(description="Тип мероприятия")] = None,
+) -> list[EventResponse]:
+    """Все встречи автора, включая черновики и отменённые; черновики идут первыми."""
+    events = service.list_owned(user.id)
+    if event_type:
+        events = [event for event in events if event.event_type == event_type]
+    items: list[EventResponse] = []
+    for event in events:
+        like_count, liked_by_me = likes.state(event.id, user.id)
+        items.append(
+            event_to_response(
+                event,
+                bookings.count_active(event.id),
+                like_count=like_count,
+                liked_by_me=liked_by_me,
+            )
+        )
+    return items
+
+
+@router.get("/me/events/summary", response_model=EventCountsResponse)
+def my_events_summary(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[EventService, Depends(get_event_service)],
+) -> EventCountsResponse:
+    events = service.list_owned(user.id)
+    return EventCountsResponse(
+        draft=sum(1 for event in events if event.status is EventStatus.DRAFT),
+        published=sum(1 for event in events if event.status is EventStatus.PUBLISHED),
+        cancelled=sum(1 for event in events if event.status is EventStatus.CANCELLED),
+    )
+
+
 @router.get("/me/notifications", response_model=list[NotificationResponse])
 def my_notifications(
     user: Annotated[User, Depends(get_current_user)],
@@ -180,31 +214,46 @@ def read_notification(
     return NotificationResponse.model_validate(service.mark_read(user.id, notification_id))
 
 
+def _published_count(events: EventRepository, user_id: UUID) -> int:
+    return sum(
+        1 for event in events.list_by_organizer(user_id) if event.status is EventStatus.PUBLISHED
+    )
+
+
+def _organizer_card(
+    user: User,
+    events: EventRepository,
+    subscriptions: SubscriptionRepository,
+) -> OrganizerResponse:
+    return OrganizerResponse(
+        id=user.id,
+        name=user.name,
+        events_count=_published_count(events, user.id),
+        followers_count=len(subscriptions.list_by_organizer(user.id)),
+    )
+
+
 @router.get("/organizers", response_model=list[OrganizerResponse])
 def list_organizers(
     users: Annotated[UserRepository, Depends(get_user_repository)],
     events: Annotated[EventRepository, Depends(get_event_repository)],
     subscriptions: Annotated[SubscriptionRepository, Depends(get_subscription_repository)],
+    viewer: Annotated[User | None, Depends(get_optional_user)],
+    q: Annotated[str | None, Query(description="Поиск по имени")] = None,
+    subscribed: Annotated[bool, Query(description="Только мои подписки")] = False,
 ) -> list[OrganizerResponse]:
-    """Афиша показывает организаторов с числом встреч и подписчиков."""
-    cards: list[OrganizerResponse] = []
-    for user in users.list():
-        if user.role is not UserRole.ORGANIZER:
-            continue
-        published = [
-            event
-            for event in events.list_by_organizer(user.id)
-            if event.status is EventStatus.PUBLISHED
-        ]
-        cards.append(
-            OrganizerResponse(
-                id=user.id,
-                name=user.name,
-                role=user.role,
-                events_count=len(published),
-                followers_count=len(subscriptions.list_by_organizer(user.id)),
-            )
-        )
+    """Каталог авторов: все с опубликованными встречами или только мои подписки."""
+    if subscribed:
+        if viewer is None:
+            raise UnauthorizedError("Authentication required")
+        followed = {item.organizer_id for item in subscriptions.list_by_follower(viewer.id)}
+        authors = [user for user in users.list() if user.id in followed]
+    else:
+        authors = [user for user in users.list() if _published_count(events, user.id) > 0]
+    if q and q.strip():
+        needle = q.strip().casefold()
+        authors = [user for user in authors if needle in user.name.casefold()]
+    cards = [_organizer_card(user, events, subscriptions) for user in authors]
     return sorted(cards, key=lambda card: (-card.followers_count, card.name))
 
 
@@ -218,19 +267,8 @@ def public_profile(
     user = users.get(user_id)
     if user is None:
         raise NotFoundError("User not found")
-    if user.role is UserRole.ORGANIZER:
-        published = [
-            event
-            for event in events.list_by_organizer(user.id)
-            if event.status is EventStatus.PUBLISHED
-        ]
-        return OrganizerResponse(
-            id=user.id,
-            name=user.name,
-            role=user.role,
-            events_count=len(published),
-            followers_count=len(subscriptions.list_by_organizer(user.id)),
-        )
+    if _published_count(events, user.id) > 0:
+        return _organizer_card(user, events, subscriptions)
     return UserPublicResponse.model_validate(user)
 
 

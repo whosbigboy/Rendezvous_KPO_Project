@@ -45,3 +45,11 @@ class EventResponse(BaseModel):
     available_seats: int = 0
     like_count: int = 0
     liked_by_me: bool = False
+
+
+class EventCountsResponse(BaseModel):
+    """Сколько встреч у автора в каждом статусе (для счётчиков профиля)."""
+
+    draft: int = 0
+    published: int = 0
+    cancelled: int = 0

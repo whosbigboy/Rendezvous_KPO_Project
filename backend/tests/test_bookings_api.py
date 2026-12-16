@@ -18,7 +18,7 @@ def test_booking_requires_authentication(client: TestClient) -> None:
 def test_booking_decrements_available_seats(client: TestClient) -> None:
     organizer = register(client)
     headers = bearer(organizer)
-    visitor = register(client, email=VISITOR_EMAIL, role="user", name="Гость")
+    visitor = register(client, email=VISITOR_EMAIL, name="Гость")
     event = create_event(client, headers, capacity=2)
     publish(client, event["id"], headers)
 
@@ -34,7 +34,7 @@ def test_booking_decrements_available_seats(client: TestClient) -> None:
 def test_booking_twice_is_conflict(client: TestClient) -> None:
     organizer = register(client)
     headers = bearer(organizer)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     event = create_event(client, headers, capacity=5)
     publish(client, event["id"], headers)
     client.post(f"/api/events/{event['id']}/bookings", headers=bearer(visitor))
@@ -47,7 +47,7 @@ def test_booking_twice_is_conflict(client: TestClient) -> None:
 
 def test_booking_requires_published_event(client: TestClient) -> None:
     organizer = register(client)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     event = create_event(client, bearer(organizer))
 
     response = client.post(f"/api/events/{event['id']}/bookings", headers=bearer(visitor))
@@ -61,8 +61,8 @@ def test_booking_respects_capacity(client: TestClient) -> None:
     headers = bearer(organizer)
     event = create_event(client, headers, capacity=1)
     publish(client, event["id"], headers)
-    first = register(client, email=VISITOR_EMAIL, role="user")
-    second = register(client, email="second@example.com", role="user")
+    first = register(client, email=VISITOR_EMAIL)
+    second = register(client, email="second@example.com")
 
     client.post(f"/api/events/{event['id']}/bookings", headers=bearer(first))
     response = client.post(f"/api/events/{event['id']}/bookings", headers=bearer(second))
@@ -72,7 +72,7 @@ def test_booking_respects_capacity(client: TestClient) -> None:
 
 
 def test_booking_unknown_event_returns_404(client: TestClient) -> None:
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
 
     response = client.post(
         "/api/events/00000000-0000-0000-0000-000000000000/bookings", headers=bearer(visitor)
@@ -86,7 +86,7 @@ def test_booking_started_event_is_rejected(
 ) -> None:
     organizer = register(client)
     headers = bearer(organizer)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     event = create_event(client, headers)
     publish(client, event["id"], headers)
 
@@ -103,7 +103,7 @@ def test_booking_started_event_is_rejected(
 def test_cancel_booking_frees_seat(client: TestClient) -> None:
     organizer = register(client)
     headers = bearer(organizer)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     event = create_event(client, headers, capacity=1)
     publish(client, event["id"], headers)
     client.post(f"/api/events/{event['id']}/bookings", headers=bearer(visitor))
@@ -121,7 +121,7 @@ def test_cancel_booking_frees_seat(client: TestClient) -> None:
 def test_my_bookings_include_event_card(client: TestClient) -> None:
     organizer = register(client)
     headers = bearer(organizer)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     event = create_event(client, headers, title="Бронируемое")
     publish(client, event["id"], headers)
     client.post(f"/api/events/{event['id']}/bookings", headers=bearer(visitor))
@@ -138,7 +138,7 @@ def test_my_bookings_include_event_card(client: TestClient) -> None:
 def test_participants_are_visible_only_to_organizer(client: TestClient) -> None:
     organizer = register(client)
     headers = bearer(organizer)
-    visitor = register(client, email=VISITOR_EMAIL, role="user", name="Гость")
+    visitor = register(client, email=VISITOR_EMAIL, name="Гость")
     event = create_event(client, headers, capacity=3)
     publish(client, event["id"], headers)
     client.post(f"/api/events/{event['id']}/bookings", headers=bearer(visitor))
@@ -147,15 +147,15 @@ def test_participants_are_visible_only_to_organizer(client: TestClient) -> None:
     visitor_view = client.get(f"/api/events/{event['id']}/participants", headers=bearer(visitor))
 
     assert owner_view.status_code == 200
-    assert owner_view.json() == [{"id": visitor["user"]["id"], "name": "Гость", "role": "user"}]
+    assert owner_view.json() == [{"id": visitor["user"]["id"], "name": "Гость"}]
     assert visitor_view.status_code == 403
 
 
 def test_reducing_capacity_below_bookings_is_rejected(client: TestClient) -> None:
     organizer = register(client)
     headers = bearer(organizer)
-    first = register(client, email=VISITOR_EMAIL, role="user")
-    second = register(client, email="second@example.com", role="user")
+    first = register(client, email=VISITOR_EMAIL)
+    second = register(client, email="second@example.com")
     event = create_event(client, headers, capacity=5)
     publish(client, event["id"], headers)
     client.post(f"/api/events/{event['id']}/bookings", headers=bearer(first))
@@ -170,7 +170,7 @@ def test_reducing_capacity_below_bookings_is_rejected(client: TestClient) -> Non
 def test_cancelled_event_blocks_booking(client: TestClient) -> None:
     organizer = register(client)
     headers = bearer(organizer)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     event = create_event(client, headers)
     publish(client, event["id"], headers)
     client.post(f"/api/events/{event['id']}/cancel", headers=headers)

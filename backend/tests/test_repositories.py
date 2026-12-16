@@ -7,7 +7,7 @@ import pytest
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event, EventStatus
 from app.models.subscription import Subscription
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.repositories.booking_repository import InMemoryBookingRepository
 from app.repositories.event_repository import InMemoryEventRepository
 from app.repositories.subscription_repository import InMemorySubscriptionRepository
@@ -56,7 +56,7 @@ def test_event_repository_save_unknown_raises() -> None:
 
 def test_user_repository_indexes_email() -> None:
     repository = InMemoryUserRepository()
-    user = repository.add(User(email="a@b.ru", name="A", password_hash="hash", role=UserRole.USER))
+    user = repository.add(User(email="a@b.ru", name="A", password_hash="hash"))
 
     assert repository.get(user.id) is user
     assert repository.get_by_email("a@b.ru") is user

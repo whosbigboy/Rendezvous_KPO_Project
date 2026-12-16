@@ -11,7 +11,6 @@ from app.api.dependencies import (
     get_like_service,
     get_notification_service,
     get_optional_user,
-    require_organizer,
 )
 from app.api.presenters import event_to_response
 from app.models.event import Event
@@ -82,7 +81,7 @@ def get_event(
 @router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
 def create_event(
     data: CreateEventRequest,
-    organizer: Annotated[User, Depends(require_organizer)],
+    organizer: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
 ) -> EventResponse:
     event = service.create(organizer, data)
@@ -93,7 +92,7 @@ def create_event(
 def update_event(
     event_id: UUID,
     data: UpdateEventRequest,
-    actor: Annotated[User, Depends(require_organizer)],
+    actor: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
     likes: Annotated[LikeService, Depends(get_like_service)],
@@ -105,7 +104,7 @@ def update_event(
 @router.post("/{event_id}/publish", response_model=EventResponse)
 def publish_event(
     event_id: UUID,
-    actor: Annotated[User, Depends(require_organizer)],
+    actor: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
     likes: Annotated[LikeService, Depends(get_like_service)],
@@ -119,7 +118,7 @@ def publish_event(
 @router.post("/{event_id}/cancel", response_model=EventResponse)
 def cancel_event(
     event_id: UUID,
-    actor: Annotated[User, Depends(require_organizer)],
+    actor: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
     bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
     likes: Annotated[LikeService, Depends(get_like_service)],
