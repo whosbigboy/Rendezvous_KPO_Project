@@ -2,6 +2,29 @@
   padding: 36px 56px 56px;
 }
 
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 44px;
+  align-items: start;
+}
+
+.artAside {
+  position: sticky;
+  top: 28px;
+  align-self: start;
+}
+
+@media (max-width: 1080px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .artAside {
+    display: none;
+  }
+}
+
 .header {
   margin-bottom: 22px;
 }

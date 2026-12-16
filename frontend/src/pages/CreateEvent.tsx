@@ -5,6 +5,7 @@ import { useCreateEvent, usePublishEvent } from "../api/hooks";
 import { useAuth } from "../auth/AuthContext";
 import { useOpenAuth } from "../components/AuthModal";
 import { EventForm, emptyForm, toPayload } from "../components/EventForm";
+import { PageArt } from "../components/PageArt";
 import type { EventFormState } from "../components/EventForm";
 import styles from "./Page.module.css";
 
@@ -49,27 +50,35 @@ export function CreateEventPage() {
 
   return (
     <div className={`${styles.page} fade`}>
-      <header className={styles.header}>
-        <span className={styles.eyebrow}>Организатору</span>
-        <h1>Новое мероприятие</h1>
-        <p className={styles.lead}>
-          Черновик виден только вам. Публикация отправляет встречу в афишу и уведомляет подписчиков.
-        </p>
-      </header>
+      <div className={styles.layout}>
+        <div>
+          <header className={styles.header}>
+            <span className={styles.eyebrow}>Организатору</span>
+            <h1>Новое мероприятие</h1>
+            <p className={styles.lead}>
+              Черновик виден только вам. Публикация отправляет встречу в афишу и уведомляет
+              подписчиков.
+            </p>
+          </header>
 
-      <div className={styles.card}>
-        <EventForm
-          initial={emptyForm()}
-          submitLabel="Сохранить черновик"
-          pending={pending}
-          error={error}
-          onSubmit={(form) => void submit(form, false)}
-          secondaryAction={{
-            label: "Сохранить и опубликовать",
-            onClick: (form) => void submit(form, true),
-            pending
-          }}
-        />
+          <div className={styles.card}>
+            <EventForm
+              initial={emptyForm()}
+              submitLabel="Сохранить черновик"
+              pending={pending}
+              error={error}
+              onSubmit={(form) => void submit(form, false)}
+              secondaryAction={{
+                label: "Сохранить и опубликовать",
+                onClick: (form) => void submit(form, true),
+                pending
+              }}
+            />
+          </div>
+        </div>
+        <aside className={styles.artAside}>
+          <PageArt kind="create" />
+        </aside>
       </div>
     </div>
   );

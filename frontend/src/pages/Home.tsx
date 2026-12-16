@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useEvents, useOrganizers } from "../api/hooks";
 import { EventCard } from "../components/EventCard";
 import { OrganizerCard } from "../components/OrganizerCard";
+import { PageArt } from "../components/PageArt";
 import { Pager } from "../components/Pager";
 import { useOpenAuth } from "../components/AuthModal";
 import { useAuth } from "../auth/AuthContext";
@@ -66,6 +67,7 @@ export function HomePage() {
   return (
     <div className="fade">
       <section className={styles.hero}>
+        <PageArt kind="home" className={styles.heroArt} />
         <div>
           <h1>
             Свидания с городом: <em>встречи, на которые хочется прийти</em>
@@ -119,7 +121,7 @@ export function HomePage() {
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Найти мероприятие, тему или организатора"
+            placeholder="Найти мероприятие или организатора"
             aria-label="Поиск мероприятий"
           />
           <button type="submit">Искать</button>
@@ -128,7 +130,7 @@ export function HomePage() {
 
       <section className={styles.section}>
         <div className="sectionTitle">
-          <h2>Популярное сейчас</h2>
+          <h2>{showFollowed ? "Встречи ваших подписок" : "Популярное сейчас"}</h2>
           <span className="muted">{events.data ? `${events.data.total} событий` : ""}</span>
         </div>
 

@@ -1,5 +1,27 @@
 .hero {
-  padding: 52px 56px 26px;
+  padding: 50px 56px 34px;
+  position: relative;
+}
+
+.heroArt {
+  position: absolute;
+  right: 44px;
+  top: 4px;
+  width: 320px;
+}
+
+@media (max-width: 1180px) {
+  .heroArt {
+    width: 280px;
+    right: 24px;
+    top: 6px;
+  }
+}
+
+@media (max-width: 960px) {
+  .heroArt {
+    display: none;
+  }
 }
 
 .hero h1 {

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useUpdateProfile } from "../api/hooks";
 import { useAuth } from "../auth/AuthContext";
 import { useOpenAuth } from "../components/AuthModal";
+import { PageArt } from "../components/PageArt";
 import styles from "./Page.module.css";
 
 export function SettingsPage() {
@@ -50,53 +51,60 @@ export function SettingsPage() {
 
   return (
     <div className={`${styles.page} fade`}>
-      <header className={styles.header}>
-        <span className={styles.eyebrow}>Кабинет</span>
-        <h1>Настройки профиля</h1>
-        <p className={styles.lead}>
-          Имя видно на странице встречи и в списках участников. Создавать мероприятия может любой
-          зарегистрированный пользователь: организатором вас делают собственные встречи.
-        </p>
-      </header>
+      <div className={styles.layout}>
+        <div>
+          <header className={styles.header}>
+            <span className={styles.eyebrow}>Кабинет</span>
+            <h1>Настройки профиля</h1>
+            <p className={styles.lead}>
+              Имя видно на странице встречи и в списках участников. Создавать мероприятия может
+              любой зарегистрированный пользователь: организатором вас делают собственные встречи.
+            </p>
+          </header>
 
-      <div className={styles.card}>
-        <form className={styles.form} onSubmit={save}>
-          <label className={styles.field}>
-            <span>E-mail</span>
-            <input value={user.email ?? ""} disabled />
-          </label>
+          <div className={styles.card}>
+            <form className={styles.form} onSubmit={save}>
+              <label className={styles.field}>
+                <span>E-mail</span>
+                <input value={user.email ?? ""} disabled />
+              </label>
 
-          <label className={styles.field}>
-            <span>Имя</span>
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-              minLength={1}
-              maxLength={100}
-            />
-          </label>
+              <label className={styles.field}>
+                <span>Имя</span>
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                  minLength={1}
+                  maxLength={100}
+                />
+              </label>
 
-          {error && <p className={styles.error}>{error}</p>}
-          {notice && <p className={styles.ok}>{notice}</p>}
+              {error && <p className={styles.error}>{error}</p>}
+              {notice && <p className={styles.ok}>{notice}</p>}
 
-          <div className={styles.actions}>
-            <button type="submit" className="btn btnSolid" disabled={pending}>
-              {pending ? "Сохраняем…" : "Сохранить"}
+              <div className={styles.actions}>
+                <button type="submit" className="btn btnSolid" disabled={pending}>
+                  {pending ? "Сохраняем…" : "Сохранить"}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div className={`${styles.card} ${styles.signout}`}>
+            <h2>Выход из аккаунта</h2>
+            <p className={styles.hint}>
+              Токен будет отозван на сервере, а кеш личных данных очистится. Войти снова можно в
+              любой момент.
+            </p>
+            <button type="button" className={`btn ${styles.signoutButton}`} onClick={logout}>
+              Выйти из аккаунта
             </button>
           </div>
-        </form>
-      </div>
-
-      <div className={`${styles.card} ${styles.signout}`}>
-        <h2>Выход из аккаунта</h2>
-        <p className={styles.hint}>
-          Токен будет отозван на сервере, а кеш личных данных очистится. Войти снова можно в любой
-          момент.
-        </p>
-        <button type="button" className={`btn ${styles.signoutButton}`} onClick={logout}>
-          Выйти из аккаунта
-        </button>
+        </div>
+        <aside className={styles.artAside}>
+          <PageArt kind="settings" />
+        </aside>
       </div>
     </div>
   );
