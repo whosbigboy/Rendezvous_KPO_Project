@@ -120,6 +120,17 @@
   padding: 8px 10px;
 }
 
+.notice {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--accent-dark);
+  background: var(--peach-50);
+  border: 1px solid var(--peach-200);
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
 .submit {
   margin-top: 6px;
   padding: 12px;

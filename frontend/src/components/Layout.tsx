@@ -32,11 +32,7 @@ export function Layout() {
         <div className={styles.account}>
           {user ? (
             <>
-              <Link
-                to="/account?tab=notifications"
-                className={styles.bell}
-                aria-label="Уведомления"
-              >
+              <Link to="/notifications" className={styles.bell} aria-label="Уведомления">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M6 9a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9Z" />
                   <path d="M10 18a2 2 0 0 0 4 0" />
