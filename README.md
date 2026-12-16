@@ -55,7 +55,7 @@
 │   └── release-notes.mjs    генератор списка изменений для релиза
 ├── docs/metrics/            снимки метрик по этапам разработки
 ├── .github/workflows/       ci, release, metrics, (шаблоны issue/PR)
-├── docker-compose.yml       тестовое окружение backend + PostgreSQL
+├── docker-compose.yml       окружение: PostgreSQL, backend и web (nginx + SPA)
 └── LAB5_REPORT.md           отчёт по лабораторной работе №5
 ```
 
@@ -103,11 +103,18 @@ uvicorn app.main:app --reload
 
 Swagger UI: `http://127.0.0.1:8000/docs`, проверка живости: `/health`.
 
-Контейнеры:
+Контейнеры (весь проект одним запуском: PostgreSQL, backend и web):
 
 ```bash
-docker compose up --build   # backend на :8000 + PostgreSQL
+cp .env.example .env        # затем вписать собственный SECRET_KEY
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+docker compose up --build
 ```
+
+- `http://localhost:5173` — SPA (nginx раздаёт статику и проксирует `/api` на backend);
+- `http://localhost:8000/docs` — Swagger UI;
+- в production-режиме (`ENVIRONMENT=production`) backend не стартует с секретом
+  по умолчанию из кода, поэтому `SECRET_KEY` в `.env` обязателен.
 
 ## API (текущее состояние)
 
@@ -121,6 +128,7 @@ docker compose up --build   # backend на :8000 + PostgreSQL
 | `GET`    | `/health`                                  | —           | проверка живости                                                     |
 | `POST`   | `/api/auth/register`                       | —           | регистрация, выдача JWT                                              |
 | `POST`   | `/api/auth/login`                          | —           | вход по e-mail и паролю                                              |
+| `POST`   | `/api/auth/logout`                         | токен       | отзыв токена (jti попадает в список отозванных до истечения `exp`)   |
 | `GET`    | `/api/users/me`                            | токен       | профиль текущего пользователя                                        |
 | `GET`    | `/api/users/{id}`                          | —           | публичный профиль                                                    |
 | `GET`    | `/api/users/{id}/events`                   | —           | опубликованные мероприятия организатора                              |
