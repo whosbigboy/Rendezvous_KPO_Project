@@ -16,6 +16,7 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import { useOpenAuth } from "../components/AuthModal";
 import { EventCard, formatPrice, formatTime } from "../components/EventCard";
+import { PageArt } from "../components/PageArt";
 import { Pager } from "../components/Pager";
 import { EVENT_TYPES } from "../lib/eventTypes";
 import { meetingsWord } from "../lib/plural";
@@ -354,6 +355,7 @@ export function AccountPage() {
           </section>
         )}
       </div>
+      <PageArt kind="profile" className={styles.bottomArt} />
     </div>
   );
 }

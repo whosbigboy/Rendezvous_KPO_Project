@@ -1,3 +1,7 @@
+.bottomArt {
+  padding: 0 56px 36px;
+}
+
 .header {
   display: flex;
   align-items: center;

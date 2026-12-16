@@ -7,6 +7,7 @@ import { useOpenAuth } from "../components/AuthModal";
 import { EventForm, formFromEvent, toPayload } from "../components/EventForm";
 import type { EventFormState } from "../components/EventForm";
 import { formatPrice } from "../components/EventCard";
+import { PageArt } from "../components/PageArt";
 import styles from "./Page.module.css";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -118,44 +119,51 @@ export function EditEventPage() {
 
   return (
     <div className={`${styles.page} fade`}>
-      <header className={styles.header}>
-        <span className={styles.eyebrow}>Организатору</span>
-        <h1>{data.title}</h1>
-        <div className={styles.meta}>
-          <span className={statusClass}>{STATUS_LABEL[data.status] ?? data.status}</span>
-          <span>{data.booked_count} броней</span>
-          <span>{formatPrice(data.price)}</span>
-          <Link to={`/events/${data.id}`}>Открыть карточку</Link>
-        </div>
-      </header>
+      <div className={styles.layout}>
+        <div>
+          <header className={styles.header}>
+            <span className={styles.eyebrow}>Организатору</span>
+            <h1>{data.title}</h1>
+            <div className={styles.meta}>
+              <span className={statusClass}>{STATUS_LABEL[data.status] ?? data.status}</span>
+              <span>{data.booked_count} броней</span>
+              <span>{formatPrice(data.price)}</span>
+              <Link to={`/events/${data.id}`}>Открыть карточку</Link>
+            </div>
+          </header>
 
-      <div className={styles.card}>
-        <EventForm
-          initial={formFromEvent(data)}
-          submitLabel="Сохранить изменения"
-          pending={pending}
-          error={error}
-          onSubmit={(form) => void save(form)}
-          secondaryAction={
-            data.status === "draft"
-              ? { label: "Опубликовать", onClick: () => void publishNow(), pending }
-              : undefined
-          }
-        />
-        {notice && <p className={styles.notice}>{notice}</p>}
+          <div className={styles.card}>
+            <EventForm
+              initial={formFromEvent(data)}
+              submitLabel="Сохранить изменения"
+              pending={pending}
+              error={error}
+              onSubmit={(form) => void save(form)}
+              secondaryAction={
+                data.status === "draft"
+                  ? { label: "Опубликовать", onClick: () => void publishNow(), pending }
+                  : undefined
+              }
+            />
+            {notice && <p className={styles.notice}>{notice}</p>}
 
-        {data.status !== "cancelled" && (
-          <div style={{ marginTop: 18 }}>
-            <button
-              type="button"
-              className={styles.danger}
-              onClick={() => void cancelEvent()}
-              disabled={pending}
-            >
-              Отменить мероприятие
-            </button>
+            {data.status !== "cancelled" && (
+              <div style={{ marginTop: 18 }}>
+                <button
+                  type="button"
+                  className={styles.danger}
+                  onClick={() => void cancelEvent()}
+                  disabled={pending}
+                >
+                  Отменить мероприятие
+                </button>
+              </div>
+            )}
           </div>
-        )}
+        </div>
+        <aside className={styles.artAside}>
+          <PageArt kind="create" />
+        </aside>
       </div>
     </div>
   );

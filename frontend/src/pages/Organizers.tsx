@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useOrganizers } from "../api/hooks";
 import { OrganizerCard } from "../components/OrganizerCard";
+import { PageArt } from "../components/PageArt";
 import { Pager } from "../components/Pager";
 import styles from "./Organizers.module.css";
 
@@ -28,22 +29,25 @@ export function OrganizersPage() {
             мероприятия появятся у вас в уведомлениях.
           </p>
         </div>
-        <form
-          className={styles.search}
-          onSubmit={(event) => {
-            event.preventDefault();
-            setQuery(draft.trim());
-            setPage(1);
-          }}
-        >
-          <input
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="Найти организатора по имени"
-            aria-label="Поиск организаторов"
-          />
-          <button type="submit">Искать</button>
-        </form>
+        <div className={styles.heroSide}>
+          <PageArt kind="organizers" className={styles.heroArt} />
+          <form
+            className={styles.search}
+            onSubmit={(event) => {
+              event.preventDefault();
+              setQuery(draft.trim());
+              setPage(1);
+            }}
+          >
+            <input
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Найти организатора по имени"
+              aria-label="Поиск организаторов"
+            />
+            <button type="submit">Искать</button>
+          </form>
+        </div>
       </section>
 
       <section className={styles.section}>

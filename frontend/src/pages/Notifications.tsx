@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useNotifications, useReadNotification, useUnreadCount } from "../api/hooks";
 import { useAuth } from "../auth/AuthContext";
 import { useOpenAuth } from "../components/AuthModal";
+import { PageArt } from "../components/PageArt";
 import { Pager } from "../components/Pager";
 import { formatTime } from "../components/EventCard";
 import styles from "./Notifications.module.css";
@@ -50,81 +51,88 @@ export function NotificationsPage() {
 
   return (
     <div className={`${pageStyles.page} fade`}>
-      <header className={pageStyles.header}>
-        <span className={pageStyles.eyebrow}>Кабинет</span>
-        <h1>Уведомления</h1>
-        <p className={pageStyles.lead}>
-          {unread.data?.unread
-            ? `Непрочитанных: ${unread.data.unread}`
-            : "Все уведомления прочитаны"}
-        </p>
-      </header>
+      <div className={pageStyles.layout}>
+        <div>
+          <header className={pageStyles.header}>
+            <span className={pageStyles.eyebrow}>Кабинет</span>
+            <h1>Уведомления</h1>
+            <p className={pageStyles.lead}>
+              {unread.data?.unread
+                ? `Непрочитанных: ${unread.data.unread}`
+                : "Все уведомления прочитаны"}
+            </p>
+          </header>
 
-      <div className={styles.filters}>
-        <button
-          type="button"
-          className={`chip ${filter === "all" ? "chipActive" : ""}`}
-          onClick={() => {
-            setFilter("all");
-            setPage(1);
-          }}
-        >
-          Все
-        </button>
-        <button
-          type="button"
-          className={`chip ${filter === "unread" ? "chipActive" : ""}`}
-          onClick={() => {
-            setFilter("unread");
-            setPage(1);
-          }}
-        >
-          Непрочитанные
-        </button>
-      </div>
-
-      {notifications.isLoading && <p className="muted">Загружаем…</p>}
-
-      {items.length === 0 && (
-        <div className={styles.empty}>
-          <b>{filter === "unread" ? "Непрочитанных нет" : "Пока тихо"}</b>
-          Подпишитесь на организатора в <Link to="/organizers">каталоге</Link> — о новых встречах
-          сообщим здесь.
-        </div>
-      )}
-
-      {items.map((item) => (
-        <article key={item.id} className={`${styles.item} ${item.read_at ? styles.read : ""}`}>
-          <div className={styles.body}>
-            <p>{item.message}</p>
-            <span>
-              {formatDate(item.created_at)}
-              {item.read_at ? ` · прочитано в ${formatTime(item.read_at)}` : " · новое"}
-            </span>
-          </div>
-          {item.event_id && (
-            <Link to={`/events/${item.event_id}`} className={styles.open}>
-              Открыть
-            </Link>
-          )}
-          {!item.read_at && (
+          <div className={styles.filters}>
             <button
               type="button"
-              className="btnPlain"
-              onClick={() => read.mutate(item.id)}
-              disabled={read.isPending}
+              className={`chip ${filter === "all" ? "chipActive" : ""}`}
+              onClick={() => {
+                setFilter("all");
+                setPage(1);
+              }}
             >
-              Прочитано
+              Все
             </button>
+            <button
+              type="button"
+              className={`chip ${filter === "unread" ? "chipActive" : ""}`}
+              onClick={() => {
+                setFilter("unread");
+                setPage(1);
+              }}
+            >
+              Непрочитанные
+            </button>
+          </div>
+
+          {notifications.isLoading && <p className="muted">Загружаем…</p>}
+
+          {items.length === 0 && (
+            <div className={styles.empty}>
+              <b>{filter === "unread" ? "Непрочитанных нет" : "Пока тихо"}</b>
+              Подпишитесь на организатора в <Link to="/organizers">каталоге</Link> — о новых
+              встречах сообщим здесь.
+            </div>
           )}
-        </article>
-      ))}
-      <Pager
-        page={page}
-        pageSize={PAGE}
-        total={notifications.data?.total ?? 0}
-        onChange={setPage}
-      />
+
+          {items.map((item) => (
+            <article key={item.id} className={`${styles.item} ${item.read_at ? styles.read : ""}`}>
+              <div className={styles.body}>
+                <p>{item.message}</p>
+                <span>
+                  {formatDate(item.created_at)}
+                  {item.read_at ? ` · прочитано в ${formatTime(item.read_at)}` : " · новое"}
+                </span>
+              </div>
+              {item.event_id && (
+                <Link to={`/events/${item.event_id}`} className={styles.open}>
+                  Открыть
+                </Link>
+              )}
+              {!item.read_at && (
+                <button
+                  type="button"
+                  className="btnPlain"
+                  onClick={() => read.mutate(item.id)}
+                  disabled={read.isPending}
+                >
+                  Прочитано
+                </button>
+              )}
+            </article>
+          ))}
+          <Pager
+            page={page}
+            pageSize={PAGE}
+            total={notifications.data?.total ?? 0}
+            onChange={setPage}
+          />
+        </div>
+        <aside className={pageStyles.artAside}>
+          <PageArt kind="notifications" />
+        </aside>
+      </div>
     </div>
   );
 }

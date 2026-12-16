@@ -114,7 +114,11 @@
 }
 
 .content {
-  padding: 26px 56px 50px;
+  padding: 26px 56px 34px;
+}
+
+.bottomArt {
+  padding: 0 56px 28px;
 }
 
 .column h2 {

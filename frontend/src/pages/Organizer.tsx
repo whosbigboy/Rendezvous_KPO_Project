@@ -5,6 +5,7 @@ import { useCreatedEvents, useMySubscriptions, useOrganizer, useSubscribe } from
 import { useAuth } from "../auth/AuthContext";
 import { useAuthGate } from "../components/AuthModal";
 import { EventCard } from "../components/EventCard";
+import { PageArt } from "../components/PageArt";
 import { Pager } from "../components/Pager";
 import styles from "./Organizer.module.css";
 
@@ -86,6 +87,7 @@ export function OrganizerPage() {
         </div>
         <Pager page={page} pageSize={PAGE} total={events.data?.total ?? 0} onChange={setPage} />
       </section>
+      <PageArt kind="organizer" className={styles.bottomArt} />
     </div>
   );
 }
