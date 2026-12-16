@@ -3,13 +3,12 @@ import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { api, AUTH_EXPIRED_EVENT, tokenStore } from "../api/client";
-import type { AuthResponse, Role, UserDto } from "../api/types";
+import type { AuthResponse, UserDto } from "../api/types";
 
 type RegisterPayload = {
   email: string;
   name: string;
   password: string;
-  role: Role;
 };
 
 type AuthState = {

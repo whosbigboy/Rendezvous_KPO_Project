@@ -8,6 +8,7 @@ import type {
   EventFilters,
   MyBookingDto,
   NotificationDto,
+  EventCounts,
   OrganizerDto,
   UserDto
 } from "./types";
@@ -38,10 +39,11 @@ export function useEvent(id: string | undefined) {
   });
 }
 
-export function useOrganizers() {
+export function useOrganizers(params: { q?: string } = {}) {
+  const search = params.q ? `?q=${encodeURIComponent(params.q)}` : "";
   return useQuery({
-    queryKey: ["organizers"],
-    queryFn: () => api<OrganizerDto[]>("/users/organizers")
+    queryKey: ["organizers", params.q ?? ""],
+    queryFn: () => api<OrganizerDto[]>(`/users/organizers${search}`)
   });
 }
 
@@ -58,6 +60,26 @@ export function useCreatedEvents(organizerId: string | undefined) {
     queryKey: ["created-events", organizerId],
     queryFn: () => api<EventDto[]>(`/users/${organizerId}/events`),
     enabled: Boolean(organizerId)
+  });
+}
+
+/** Все встречи автора для личного кабинета: черновики, опубликованные и отменённые. */
+export function useMyEvents(filters: { event_type?: string } = {}) {
+  const { token } = useAuth();
+  const search = filters.event_type ? `?event_type=${encodeURIComponent(filters.event_type)}` : "";
+  return useQuery({
+    queryKey: ["my-events", token, filters.event_type ?? ""],
+    queryFn: () => api<EventDto[]>(`/users/me/events${search}`, { token }),
+    enabled: Boolean(token)
+  });
+}
+
+export function useMyEventsSummary() {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ["my-events-summary", token],
+    queryFn: () => api<EventCounts>("/users/me/events/summary", { token }),
+    enabled: Boolean(token)
   });
 }
 
@@ -221,6 +243,8 @@ export function useCreateEvent() {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["events"] });
       void client.invalidateQueries({ queryKey: ["created-events"] });
+      void client.invalidateQueries({ queryKey: ["my-events"] });
+      void client.invalidateQueries({ queryKey: ["my-events-summary"] });
     }
   });
 }
@@ -235,6 +259,8 @@ export function useUpdateEvent(eventId: string | undefined) {
       void client.invalidateQueries({ queryKey: ["events"] });
       void client.invalidateQueries({ queryKey: ["event", eventId] });
       void client.invalidateQueries({ queryKey: ["created-events"] });
+      void client.invalidateQueries({ queryKey: ["my-events"] });
+      void client.invalidateQueries({ queryKey: ["my-events-summary"] });
     }
   });
 }
@@ -249,6 +275,9 @@ export function usePublishEvent() {
       void client.invalidateQueries({ queryKey: ["events"] });
       void client.invalidateQueries({ queryKey: ["event", eventId] });
       void client.invalidateQueries({ queryKey: ["created-events"] });
+      void client.invalidateQueries({ queryKey: ["my-events"] });
+      void client.invalidateQueries({ queryKey: ["my-events-summary"] });
+      void client.invalidateQueries({ queryKey: ["organizers"] });
       void client.invalidateQueries({ queryKey: ["unread"] });
     }
   });
@@ -264,6 +293,8 @@ export function useCancelEvent() {
       void client.invalidateQueries({ queryKey: ["events"] });
       void client.invalidateQueries({ queryKey: ["event", eventId] });
       void client.invalidateQueries({ queryKey: ["created-events"] });
+      void client.invalidateQueries({ queryKey: ["my-events"] });
+      void client.invalidateQueries({ queryKey: ["my-events-summary"] });
     }
   });
 }
@@ -272,7 +303,7 @@ export function useUpdateProfile() {
   const { token } = useAuth();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { name?: string; role?: "user" | "organizer" }) =>
+    mutationFn: (payload: { name?: string }) =>
       api<UserDto>("/users/me", { method: "PATCH", body: payload, token }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["profile"] });

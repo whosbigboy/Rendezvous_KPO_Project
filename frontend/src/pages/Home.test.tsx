@@ -28,7 +28,6 @@ const organizers: OrganizerDto[] = [
   {
     id: "22222222-2222-4222-8222-222222222222",
     name: "Дом книги на Венце",
-    role: "organizer",
     events_count: 3,
     followers_count: 12
   }

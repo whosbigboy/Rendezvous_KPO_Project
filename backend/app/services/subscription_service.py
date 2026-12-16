@@ -1,14 +1,14 @@
 from uuid import UUID
 
 from app.models.subscription import Subscription
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.repositories.subscription_repository import SubscriptionRepository
 from app.repositories.user_repository import UserRepository
 from app.services.errors import ConflictError, NotFoundError
 
 
 class SubscriptionService:
-    """Подписка на организатора: уникальность пары и запрет подписки на себя."""
+    """Подписка на автора встреч: уникальность пары и запрет подписки на себя."""
 
     def __init__(self, users: UserRepository, subscriptions: SubscriptionRepository) -> None:
         self._users = users
@@ -17,11 +17,8 @@ class SubscriptionService:
     def subscribe(self, follower_id: UUID, organizer_id: UUID) -> Subscription:
         if follower_id == organizer_id:
             raise ConflictError("You cannot subscribe to yourself")
-        organizer = self._users.get(organizer_id)
-        if organizer is None:
-            raise NotFoundError("Organizer not found")
-        if organizer.role is not UserRole.ORGANIZER:
-            raise ConflictError("User is not an organizer")
+        if self._users.get(organizer_id) is None:
+            raise NotFoundError("User not found")
 
         existing = self._subscriptions.get(follower_id, organizer_id)
         if existing is not None:

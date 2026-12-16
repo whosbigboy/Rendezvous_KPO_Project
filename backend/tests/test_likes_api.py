@@ -7,7 +7,7 @@ from tests.helpers import VISITOR_EMAIL, bearer, create_event, publish, register
 
 def test_like_is_idempotent_and_counted(client: TestClient) -> None:
     organizer = register(client)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     event = create_event(client, bearer(organizer))
     publish(client, event["id"], bearer(organizer))
 
@@ -31,7 +31,7 @@ def test_like_requires_authentication(client: TestClient) -> None:
 
 def test_like_rejects_draft_and_unknown_event(client: TestClient) -> None:
     organizer = register(client)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     draft = create_event(client, bearer(organizer))
 
     assert client.put(f"/api/events/{draft['id']}/like", headers=bearer(visitor)).status_code == 409
@@ -41,7 +41,7 @@ def test_like_rejects_draft_and_unknown_event(client: TestClient) -> None:
 
 def test_unlike_removes_and_is_idempotent(client: TestClient) -> None:
     organizer = register(client)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     event = create_event(client, bearer(organizer))
     publish(client, event["id"], bearer(organizer))
     client.put(f"/api/events/{event['id']}/like", headers=bearer(visitor))
@@ -56,7 +56,7 @@ def test_unlike_removes_and_is_idempotent(client: TestClient) -> None:
 
 def test_event_card_shows_likes_for_authenticated_viewer(client: TestClient) -> None:
     organizer = register(client)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     event = create_event(client, bearer(organizer))
     publish(client, event["id"], bearer(organizer))
     client.put(f"/api/events/{event['id']}/like", headers=bearer(visitor))
@@ -75,7 +75,7 @@ def test_event_card_shows_likes_for_authenticated_viewer(client: TestClient) -> 
 
 def test_my_likes_returns_only_published(client: TestClient) -> None:
     organizer = register(client)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     published = create_event(client, bearer(organizer), title="Published one")
     publish(client, published["id"], bearer(organizer))
     draft = create_event(client, bearer(organizer), title="Draft one")
@@ -90,7 +90,7 @@ def test_my_likes_returns_only_published(client: TestClient) -> None:
 
 def test_organizer_sees_like_count_on_own_event(client: TestClient) -> None:
     organizer = register(client)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     event = create_event(client, bearer(organizer))
     publish(client, event["id"], bearer(organizer))
     client.put(f"/api/events/{event['id']}/like", headers=bearer(visitor))

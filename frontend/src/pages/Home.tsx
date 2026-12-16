@@ -3,16 +3,9 @@ import { Link } from "react-router-dom";
 
 import { useEvents, useOrganizers } from "../api/hooks";
 import { EventCard } from "../components/EventCard";
+import { EVENT_TYPES } from "../lib/eventTypes";
 import { eventsWord, followersWord } from "../lib/plural";
 import styles from "./Home.module.css";
-
-const TYPES = [
-  { key: "", label: "Все" },
-  { key: "lecture", label: "Лекции" },
-  { key: "music", label: "Музыка" },
-  { key: "walk", label: "Прогулки" },
-  { key: "workshop", label: "Мастер-классы" }
-];
 
 export function HomePage() {
   const [type, setType] = useState("");
@@ -53,7 +46,7 @@ export function HomePage() {
       </section>
 
       <div className={styles.filters}>
-        {TYPES.map((item) => (
+        {EVENT_TYPES.map((item) => (
           <button
             key={item.key || "all"}
             type="button"

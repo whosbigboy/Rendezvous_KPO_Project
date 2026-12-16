@@ -5,7 +5,7 @@ from tests.helpers import VISITOR_EMAIL, bearer, register
 
 def test_subscribe_and_list(client: TestClient) -> None:
     organizer = register(client, name="Организатор")
-    visitor = register(client, email=VISITOR_EMAIL, role="user", name="Гость")
+    visitor = register(client, email=VISITOR_EMAIL, name="Гость")
 
     subscribed = client.put(
         f"/api/users/{organizer['user']['id']}/subscription", headers=bearer(visitor)
@@ -20,7 +20,7 @@ def test_subscribe_and_list(client: TestClient) -> None:
 
 def test_subscription_is_idempotent(client: TestClient) -> None:
     organizer = register(client)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
 
     first = client.put(
         f"/api/users/{organizer['user']['id']}/subscription", headers=bearer(visitor)
@@ -37,7 +37,7 @@ def test_subscription_is_idempotent(client: TestClient) -> None:
 
 def test_unsubscribe_removes_subscription(client: TestClient) -> None:
     organizer = register(client)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     client.put(f"/api/users/{organizer['user']['id']}/subscription", headers=bearer(visitor))
 
     removed = client.delete(
@@ -64,20 +64,19 @@ def test_cannot_subscribe_to_self(client: TestClient) -> None:
     assert "yourself" in response.json()["detail"]
 
 
-def test_cannot_subscribe_to_regular_user(client: TestClient) -> None:
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
-    organizer = register(client, name="Организатор")
+def test_can_subscribe_to_any_user(client: TestClient) -> None:
+    first = register(client, email=VISITOR_EMAIL)
+    second = register(client, name="Автор")
 
-    response = client.put(
-        f"/api/users/{visitor['user']['id']}/subscription", headers=bearer(organizer)
-    )
+    response = client.put(f"/api/users/{first['user']['id']}/subscription", headers=bearer(second))
 
-    assert response.status_code == 409
-    assert "not an organizer" in response.json()["detail"]
+    assert response.status_code == 204
+    subscribed = client.get("/api/users/me/subscriptions", headers=bearer(second)).json()
+    assert [item["organizer"]["id"] for item in subscribed] == [first["user"]["id"]]
 
 
 def test_subscribe_to_unknown_user_returns_404(client: TestClient) -> None:
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
 
     response = client.put(
         "/api/users/00000000-0000-0000-0000-000000000000/subscription", headers=bearer(visitor)

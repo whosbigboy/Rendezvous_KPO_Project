@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from app.core.security import hash_password, verify_password
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.repositories.revoked_token_repository import (
     InMemoryRevokedTokenRepository,
     RevokedTokenRepository,
@@ -21,7 +21,7 @@ class AuthService:
         self._users = users
         self._revoked = revoked if revoked is not None else InMemoryRevokedTokenRepository()
 
-    def register(self, email: str, name: str, password: str, role: UserRole) -> User:
+    def register(self, email: str, name: str, password: str) -> User:
         normalized = email.strip().lower()
         if self._users.get_by_email(normalized) is not None:
             raise ConflictError("Email is already registered")
@@ -29,7 +29,6 @@ class AuthService:
             email=normalized,
             name=name.strip(),
             password_hash=hash_password(password),
-            role=role,
         )
         return self._users.add(user)
 

@@ -18,7 +18,7 @@ def _follow(client: TestClient, follower: dict, organizer: dict) -> None:
 
 def test_publish_notifies_followers(client: TestClient) -> None:
     organizer = register(client)
-    follower = register(client, email=VISITOR_EMAIL, role="user")
+    follower = register(client, email=VISITOR_EMAIL)
     _follow(client, follower, organizer)
     event = create_event(client, bearer(organizer))
 
@@ -34,7 +34,7 @@ def test_publish_notifies_followers(client: TestClient) -> None:
 
 def test_non_follower_receives_nothing(client: TestClient) -> None:
     organizer = register(client)
-    stranger = register(client, email="stranger@example.com", role="user")
+    stranger = register(client, email="stranger@example.com")
     event = create_event(client, bearer(organizer))
 
     publish(client, event["id"], bearer(organizer))
@@ -47,7 +47,7 @@ def test_non_follower_receives_nothing(client: TestClient) -> None:
 
 def test_publishing_twice_does_not_duplicate_notifications(client: TestClient) -> None:
     organizer = register(client)
-    follower = register(client, email=VISITOR_EMAIL, role="user")
+    follower = register(client, email=VISITOR_EMAIL)
     _follow(client, follower, organizer)
     event = create_event(client, bearer(organizer))
     publish(client, event["id"], bearer(organizer))
@@ -61,7 +61,7 @@ def test_publishing_twice_does_not_duplicate_notifications(client: TestClient) -
 
 def test_unread_count_and_mark_read(client: TestClient) -> None:
     organizer = register(client)
-    follower = register(client, email=VISITOR_EMAIL, role="user")
+    follower = register(client, email=VISITOR_EMAIL)
     _follow(client, follower, organizer)
     event = create_event(client, bearer(organizer))
     publish(client, event["id"], bearer(organizer))
@@ -89,8 +89,8 @@ def test_unread_count_and_mark_read(client: TestClient) -> None:
 
 def test_cannot_read_foreign_notification(client: TestClient) -> None:
     organizer = register(client)
-    follower = register(client, email=VISITOR_EMAIL, role="user")
-    stranger = register(client, email="stranger@example.com", role="user")
+    follower = register(client, email=VISITOR_EMAIL)
+    stranger = register(client, email="stranger@example.com")
     _follow(client, follower, organizer)
     event = create_event(client, bearer(organizer))
     publish(client, event["id"], bearer(organizer))
@@ -113,7 +113,7 @@ def test_cannot_read_foreign_notification(client: TestClient) -> None:
 
 def test_visits_show_past_events_from_bookings(client: TestClient, repositories) -> None:
     organizer = register(client)
-    visitor = register(client, email=VISITOR_EMAIL, role="user")
+    visitor = register(client, email=VISITOR_EMAIL)
     event = create_event(client, bearer(organizer))
     publish(client, event["id"], bearer(organizer))
     booking = client.post(f"/api/events/{event['id']}/bookings", headers=bearer(visitor))

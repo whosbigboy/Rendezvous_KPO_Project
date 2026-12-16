@@ -13,8 +13,8 @@ def test_create_event_requires_authentication(client: TestClient) -> None:
     assert response.status_code == 401
 
 
-def test_create_event_requires_organizer_role(client: TestClient) -> None:
-    visitor = register(client, email=VISITOR_EMAIL, role="user", name="Гость")
+def test_any_authenticated_user_can_create_event(client: TestClient) -> None:
+    visitor = register(client, email=VISITOR_EMAIL, name="Гость")
 
     response = client.post(
         "/api/events",
@@ -22,8 +22,9 @@ def test_create_event_requires_organizer_role(client: TestClient) -> None:
         headers=bearer(visitor),
     )
 
-    assert response.status_code == 403
-    assert "organizers" in response.json()["detail"]
+    assert response.status_code == 201
+    assert response.json()["status"] == "draft"
+    assert response.json()["organizer_id"] == visitor["user"]["id"]
 
 
 def test_create_event_fills_domain_defaults(client: TestClient) -> None:

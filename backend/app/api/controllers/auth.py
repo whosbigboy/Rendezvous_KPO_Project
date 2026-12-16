@@ -20,7 +20,6 @@ def _auth_response(user: User) -> AuthResponse:
         secret=settings.secret_key,
         ttl_minutes=settings.access_token_ttl_minutes,
         issuer=settings.token_issuer,
-        extra={"role": user.role.value},
     )
     return AuthResponse(access_token=token, user=UserResponse.model_validate(user))
 
@@ -30,7 +29,7 @@ def register(
     data: RegisterRequest,
     service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> AuthResponse:
-    user = service.register(data.email, data.name, data.password, data.role)
+    user = service.register(data.email, data.name, data.password)
     return _auth_response(user)
 
 

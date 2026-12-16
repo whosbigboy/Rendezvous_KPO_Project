@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from app.models.event import Event, EventStatus
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.event_repository import EventRepository
 from app.schemas.event import CreateEventRequest, UpdateEventRequest
@@ -16,8 +16,7 @@ class EventService:
         self._bookings = bookings
 
     def create(self, organizer: User, data: CreateEventRequest) -> Event:
-        if organizer.role is not UserRole.ORGANIZER:
-            raise AccessDeniedError("Only organizers can create events")
+        """Создать встречу может любой вошедший: автор и становится организатором."""
         self._ensure_future(data.starts_at)
         event = Event(
             organizer_id=organizer.id,
@@ -71,6 +70,19 @@ class EventService:
             for event in self._repository.list_by_organizer(organizer_id)
             if event.status is EventStatus.PUBLISHED
         ]
+
+    def list_owned(self, organizer_id: UUID) -> list[Event]:
+        """Все встречи автора для личного кабинета: черновики идут первыми."""
+        events = self._repository.list_by_organizer(organizer_id)
+        drafts = sorted(
+            (event for event in events if event.status is EventStatus.DRAFT),
+            key=lambda event: event.starts_at,
+        )
+        rest = sorted(
+            (event for event in events if event.status is not EventStatus.DRAFT),
+            key=lambda event: event.starts_at,
+        )
+        return drafts + rest
 
     def search(
         self,

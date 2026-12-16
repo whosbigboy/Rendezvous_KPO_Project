@@ -8,7 +8,7 @@ from app.core.security import hash_password
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event, EventStatus
 from app.models.subscription import Subscription
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.repositories.booking_repository import InMemoryBookingRepository
 from app.repositories.event_repository import InMemoryEventRepository
 from app.repositories.subscription_repository import InMemorySubscriptionRepository
@@ -26,8 +26,8 @@ from app.services.event_service import EventService
 from app.services.subscription_service import SubscriptionService
 
 
-def make_user(role: UserRole = UserRole.ORGANIZER, email: str = "o@example.com") -> User:
-    return User(email=email, name="Тест", password_hash=hash_password("secret123"), role=role)
+def make_user(email: str = "o@example.com") -> User:
+    return User(email=email, name="Тест", password_hash=hash_password("secret123"))
 
 
 def make_event(organizer_id, **overrides) -> Event:
@@ -59,7 +59,7 @@ def create_request(**overrides) -> CreateEventRequest:
 def test_register_normalizes_email_and_stores_hash() -> None:
     service = AuthService(InMemoryUserRepository())
 
-    user = service.register("  Org@Example.COM ", "  Иван  ", "secret123", UserRole.ORGANIZER)
+    user = service.register("  Org@Example.COM ", "  Иван  ", "secret123")
 
     assert user.email == "org@example.com"
     assert user.name == "Иван"
@@ -69,15 +69,15 @@ def test_register_normalizes_email_and_stores_hash() -> None:
 
 def test_register_rejects_duplicate_email() -> None:
     service = AuthService(InMemoryUserRepository())
-    service.register("o@example.com", "Иван", "secret123", UserRole.USER)
+    service.register("o@example.com", "Иван", "secret123")
 
     with pytest.raises(ConflictError):
-        service.register("O@example.com", "Пётр", "secret123", UserRole.USER)
+        service.register("O@example.com", "Пётр", "secret123")
 
 
 def test_authenticate_checks_password() -> None:
     service = AuthService(InMemoryUserRepository())
-    service.register("o@example.com", "Иван", "secret123", UserRole.USER)
+    service.register("o@example.com", "Иван", "secret123")
 
     assert service.authenticate("O@example.com", "secret123").name == "Иван"
     with pytest.raises(UnauthorizedError):
@@ -90,20 +90,18 @@ def test_authenticate_unknown_email() -> None:
 
 
 # --- EventService ---------------------------------------------------------- #
-def test_create_event_requires_organizer_and_trims_fields() -> None:
+def test_create_event_trims_fields_and_allows_any_user() -> None:
     events = InMemoryEventRepository()
     service = EventService(events, InMemoryBookingRepository())
-    organizer = make_user()
-    visitor = make_user(role=UserRole.USER, email="v@example.com")
+    first = make_user()
+    second = make_user(email="v@example.com")
 
-    event = service.create(organizer, create_request())
+    event = service.create(first, create_request())
 
     assert event.title == "Meetup"
     assert event.description == "описание"
     assert event.status is EventStatus.DRAFT
-
-    with pytest.raises(AccessDeniedError):
-        service.create(visitor, create_request())
+    assert service.create(second, create_request(title="Чужая")).organizer_id == second.id
 
 
 def test_create_event_treats_naive_datetime_as_utc() -> None:
@@ -146,10 +144,8 @@ def test_update_event_rejects_capacity_below_bookings() -> None:
     service = EventService(events, bookings)
     organizer = make_user()
     event = service.create(organizer, create_request(capacity=5))
-    bookings.add(Booking(event_id=event.id, user_id=make_user(role=UserRole.USER).id))
-    bookings.add(
-        Booking(event_id=event.id, user_id=make_user(role=UserRole.USER, email="2@example.com").id)
-    )
+    bookings.add(Booking(event_id=event.id, user_id=make_user("v@example.com").id))
+    bookings.add(Booking(event_id=event.id, user_id=make_user(email="2@example.com").id))
 
     with pytest.raises(ConflictError, match="Capacity"):
         service.update(event.id, organizer, UpdateEventRequest(capacity=1))
@@ -211,7 +207,7 @@ def make_booking_service():
 def test_book_checks_published_status_and_capacity() -> None:
     service, events, _ = make_booking_service()
     organizer = make_user()
-    visitor_id = make_user(role=UserRole.USER).id
+    visitor_id = make_user("v@example.com").id
     draft = events.add(make_event(organizer.id, status=EventStatus.DRAFT))
     full = events.add(make_event(organizer.id, capacity=1, title="Полное"))
     service.book(full.id, visitor_id)
@@ -225,7 +221,7 @@ def test_book_checks_published_status_and_capacity() -> None:
 def test_book_rejects_duplicates_and_started_events() -> None:
     service, events, _ = make_booking_service()
     organizer = make_user()
-    visitor_id = make_user(role=UserRole.USER).id
+    visitor_id = make_user("v@example.com").id
     event = events.add(make_event(organizer.id))
     service.book(event.id, visitor_id)
 
@@ -240,7 +236,7 @@ def test_book_rejects_duplicates_and_started_events() -> None:
 def test_cancel_booking_and_missing_booking() -> None:
     service, events, _ = make_booking_service()
     organizer = make_user()
-    visitor_id = make_user(role=UserRole.USER).id
+    visitor_id = make_user("v@example.com").id
     event = events.add(make_event(organizer.id))
     service.book(event.id, visitor_id)
 
@@ -274,7 +270,7 @@ def make_subscription_service():
 def test_subscribe_is_idempotent_and_returns_organizer() -> None:
     service, users, subscriptions = make_subscription_service()
     organizer = users.add(make_user())
-    follower = users.add(make_user(role=UserRole.USER, email="f@example.com"))
+    follower = users.add(make_user(email="f@example.com"))
 
     first = service.subscribe(follower.id, organizer.id)
     second = service.subscribe(follower.id, organizer.id)
@@ -284,23 +280,25 @@ def test_subscribe_is_idempotent_and_returns_organizer() -> None:
     assert [item[1].id for item in service.list_for_follower(follower.id)] == [organizer.id]
 
 
-def test_subscribe_rejects_self_and_regular_user() -> None:
-    service, users, _ = make_subscription_service()
-    organizer = users.add(make_user())
-    visitor = users.add(make_user(role=UserRole.USER, email="v@example.com"))
+def test_subscribe_rejects_self_and_unknown_user() -> None:
+    service, users, subscriptions = make_subscription_service()
+    first = users.add(make_user())
+    second = users.add(make_user(email="v@example.com"))
 
     with pytest.raises(ConflictError, match="yourself"):
-        service.subscribe(organizer.id, organizer.id)
-    with pytest.raises(ConflictError, match="not an organizer"):
-        service.subscribe(organizer.id, visitor.id)
+        service.subscribe(first.id, first.id)
     with pytest.raises(NotFoundError):
-        service.subscribe(visitor.id, uuid4())
+        service.subscribe(first.id, uuid4())
+
+    # Подписаться можно на любого автора, а не только на выбранную роль.
+    service.subscribe(first.id, second.id)
+    assert len(subscriptions.list_by_organizer(second.id)) == 1
 
 
 def test_unsubscribe_and_followers() -> None:
     service, users, _ = make_subscription_service()
     organizer = users.add(make_user())
-    follower = users.add(make_user(role=UserRole.USER, email="f@example.com"))
+    follower = users.add(make_user(email="f@example.com"))
     service.subscribe(follower.id, organizer.id)
 
     assert [user.id for user in service.followers(organizer.id)] == [follower.id]
@@ -313,7 +311,7 @@ def test_unsubscribe_and_followers() -> None:
 
 def test_subscription_with_missing_organizer_is_skipped_in_listing() -> None:
     service, users, subscriptions = make_subscription_service()
-    follower = users.add(make_user(role=UserRole.USER))
+    follower = users.add(make_user("v@example.com"))
     subscriptions.add(Subscription(follower_id=follower.id, organizer_id=uuid4()))
 
     assert service.list_for_follower(follower.id) == []

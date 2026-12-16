@@ -29,6 +29,27 @@
   max-width: 640px;
 }
 
+.signout {
+  margin-top: 16px;
+  max-width: 840px;
+}
+
+.signout h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+
+.signout .hint {
+  margin-bottom: 16px;
+  max-width: 560px;
+}
+
+.signoutButton {
+  padding: 10px 20px;
+}
+
 .card {
   max-width: 840px;
   background: #fff;

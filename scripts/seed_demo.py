@@ -24,11 +24,11 @@ def call(method, path, body=None, token=None):
         raise SystemExit(f"{method} {path} -> {error.code}: {payload[:200]}")
 
 
-def register(email, name, role):
+def register(email, name):
     status, body = call(
         "POST",
         "/api/auth/register",
-        {"email": email, "name": name, "password": PASSWORD, "role": role},
+        {"email": email, "name": name, "password": PASSWORD},
     )
     if status == 409:
         status, body = call("POST", "/api/auth/login", {"email": email, "password": PASSWORD})

@@ -9,7 +9,7 @@ function initials(name: string): string {
 }
 
 export function Layout() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const unread = useUnreadCount();
   const unreadCount = unread.data?.unread ?? 0;
 
@@ -20,7 +20,7 @@ export function Layout() {
           <NavLink to="/" className={({ isActive }) => (isActive ? styles.navActive : "")}>
             Афиша
           </NavLink>
-          <Link to="/#organizers">Организаторы</Link>
+          <Link to="/organizers">Организаторы</Link>
           <Link to="/events/new">Создать мероприятие</Link>
         </nav>
 
@@ -46,9 +46,6 @@ export function Layout() {
               <Link to="/settings" className={styles.settings} aria-label="Настройки профиля">
                 ⚙
               </Link>
-              <button type="button" className={styles.logout} onClick={logout}>
-                Выйти
-              </button>
             </>
           ) : (
             <Link to="/account" className={styles.avatar} aria-label="Войти в аккаунт">

@@ -179,6 +179,34 @@
   font-size: 11px;
 }
 
+.pillDraft {
+  background: #f3f1ee;
+  color: #6f665f;
+}
+
+.pillCancelled {
+  background: #f7ecea;
+  color: #a23b2a;
+}
+
+.actionsRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.errorText {
+  color: #a23b2a;
+  font-size: 13px;
+}
+
 .empty {
   border: 1px dashed var(--peach-200);
   border-radius: 16px;

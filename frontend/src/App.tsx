@@ -13,6 +13,7 @@ import { SettingsPage } from "./pages/Settings";
 import { EventDetailsPage } from "./pages/EventDetails";
 import { HomePage } from "./pages/Home";
 import { OrganizerPage } from "./pages/Organizer";
+import { OrganizersPage } from "./pages/Organizers";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -36,6 +37,7 @@ export function App() {
                 <Route path="events/new" element={<CreateEventPage />} />
                 <Route path="events/:id" element={<EventDetailsPage />} />
                 <Route path="events/:id/edit" element={<EditEventPage />} />
+                <Route path="organizers" element={<OrganizersPage />} />
                 <Route path="organizers/:id" element={<OrganizerPage />} />
                 <Route path="account" element={<AccountPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />

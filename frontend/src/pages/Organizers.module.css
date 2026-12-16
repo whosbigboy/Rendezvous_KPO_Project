@@ -1,0 +1,138 @@
+:root {
+  --card-bg: #fff;
+}
+
+.hero {
+  padding: 44px 56px 26px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 32px;
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+  margin-bottom: 8px;
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 36px;
+  margin: 0 0 8px;
+}
+
+.hero p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 540px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 10px 10px 20px;
+  width: 350px;
+  box-shadow: 0 8px 24px rgba(196, 121, 90, 0.07);
+}
+
+.search input {
+  border: 0;
+  outline: 0;
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  background: transparent;
+}
+
+.search button {
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 18px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+}
+
+.search button:hover {
+  background: var(--accent-dark);
+}
+
+.section {
+  padding: 0 56px 56px;
+}
+
+.error {
+  color: #a23b2a;
+}
+
+.empty {
+  border: 1px dashed var(--peach-200);
+  border-radius: 16px;
+  background: #fffaf6;
+  padding: 26px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.cover {
+  height: 104px;
+  background: linear-gradient(135deg, #f0d3c4, #dfae97 55%, #bf7c62);
+}
+
+.card:nth-child(2n) .cover {
+  background: linear-gradient(135deg, #e9d9c6, #d8bd9f 60%, #b9946f);
+}
+
+.card:nth-child(3n) .cover {
+  background: linear-gradient(135deg, #eedfd4, #dcc0ad 55%, #c08a6f);
+}
+
+.body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.body h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 18px;
+  margin: 0;
+}
+
+.meta {
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  gap: 6px;
+}
+
+.meta i {
+  font-style: normal;
+  color: var(--peach-200);
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}

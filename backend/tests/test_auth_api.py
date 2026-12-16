@@ -17,7 +17,7 @@ def test_register_returns_token_and_profile(client: TestClient) -> None:
     assert body["access_token"]
     assert body["user"]["email"] == ORGANIZER_EMAIL
     assert body["user"]["name"] == "Иван"
-    assert body["user"]["role"] == "organizer"
+    assert "role" not in body["user"]
     assert "password" not in str(body["user"]).lower()
 
 
@@ -46,7 +46,6 @@ def test_register_validates_payload(client: TestClient) -> None:
         {"email": "no-at-sign", "name": "Иван", "password": PASSWORD},
         {"email": "a@b.ru", "name": "", "password": PASSWORD},
         {"email": "a@b.ru", "name": "Иван", "password": "short"},
-        {"email": "a@b.ru", "name": "Иван", "password": PASSWORD, "role": "admin"},
     ]
 
     for payload in invalid:
@@ -106,7 +105,7 @@ def test_public_profile_hides_email(client: TestClient) -> None:
     payload = response.json()
     assert payload["id"] == body["user"]["id"]
     assert payload["name"] == "Организатор"
-    assert payload["role"] == "organizer"
+    assert "role" not in payload
     assert "email" not in payload
 
 

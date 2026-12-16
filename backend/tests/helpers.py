@@ -15,13 +15,12 @@ def future(days: int = 1) -> str:
 def register(
     client: TestClient,
     email: str = ORGANIZER_EMAIL,
-    role: str = "organizer",
     name: str = "Организатор",
     password: str = PASSWORD,
 ) -> dict[str, Any]:
     response = client.post(
         "/api/auth/register",
-        json={"email": email, "name": name, "password": password, "role": role},
+        json={"email": email, "name": name, "password": password},
     )
     assert response.status_code == 201, response.text
     return response.json()
