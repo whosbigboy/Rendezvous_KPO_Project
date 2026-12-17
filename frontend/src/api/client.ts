@@ -38,7 +38,9 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
-  const token = options.token ?? tokenStore.get();
+  // token: null — запрос без авторизации (вход, регистрация): старый токен из
+  // хранилища к нему не прикладывается, иначе сервер может отклонить запрос.
+  const token = options.token === null ? null : (options.token ?? tokenStore.get());
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
@@ -57,7 +59,9 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     // Логин и регистрация передают token: null — их 401 означает неверный пароль.
-    if (response.status === 401 && token && options.token !== null) {
+    // Сессию сбрасываем, только если ответ относится к актуальному токену:
+    // опоздавший 401 от старого запроса не должен выбрасывать из новой сессии.
+    if (response.status === 401 && token && tokenStore.get() === token) {
       tokenStore.clear();
       window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
     }

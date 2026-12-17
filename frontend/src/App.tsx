@@ -28,9 +28,9 @@ const queryClient = new QueryClient({
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <AuthModalProvider>
-          <BrowserRouter>
+      <BrowserRouter>
+        <AuthProvider>
+          <AuthModalProvider>
             <Routes>
               <Route element={<Layout />}>
                 <Route index element={<HomePage />} />
@@ -45,9 +45,9 @@ export function App() {
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>
-          </BrowserRouter>
-        </AuthModalProvider>
-      </AuthProvider>
+          </AuthModalProvider>
+        </AuthProvider>
+      </BrowserRouter>
     </QueryClientProvider>
   );
 }

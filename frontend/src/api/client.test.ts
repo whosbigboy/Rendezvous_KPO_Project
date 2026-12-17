@@ -69,4 +69,40 @@ describe("api client", () => {
     expect(tokenStore.get()).toBeNull();
     expect(onExpired).toHaveBeenCalledTimes(1);
   });
+
+  it("не прикладывает старый токен к входу и регистрации", async () => {
+    tokenStore.set("old-token");
+    const fetchMock = vi.fn(
+      async () => new Response(JSON.stringify({ ok: true }), { status: 200 })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api("/auth/login", { method: "POST", body: { email: "a@b.c" }, token: null });
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>;
+    const headers = (calls[0]?.[1]?.headers ?? {}) as Record<string, string>;
+    expect(headers.Authorization).toBeUndefined();
+  });
+
+  it("опоздавший 401 со старым токеном не сбрасывает новую сессию", async () => {
+    tokenStore.set("old-token");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        // Пока старый запрос летел, пользователь успел войти заново.
+        tokenStore.set("new-token");
+        return new Response(JSON.stringify({ detail: "Token has been revoked" }), {
+          status: 401
+        });
+      })
+    );
+    const onExpired = vi.fn();
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+
+    await expect(api("/users/me", { token: "old-token" })).rejects.toMatchObject({ status: 401 });
+
+    window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    expect(tokenStore.get()).toBe("new-token");
+    expect(onExpired).not.toHaveBeenCalled();
+  });
 });
