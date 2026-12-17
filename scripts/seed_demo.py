@@ -163,8 +163,8 @@ EVENTS = [
 def main() -> None:
     tokens = {}
     for email, name in ORGANIZERS:
-        tokens[email] = register(email, name, "organizer")["access_token"]
-    visitor = register("ivan@rendezvous.ru", "Иван Посетитель", "user")
+        tokens[email] = register(email, name)["access_token"]
+    visitor = register("ivan@rendezvous.ru", "Иван Посетитель")
     visitor_token = visitor["access_token"]
 
     event_ids = []
