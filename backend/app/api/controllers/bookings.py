@@ -6,14 +6,18 @@ from fastapi import APIRouter, Depends, Query, status
 from app.api.dependencies import (
     get_booking_service,
     get_current_user,
+    get_event_repository,
+    get_notification_service,
     get_user_repository,
 )
 from app.api.pagination import Page, paginate
 from app.models.user import User
+from app.repositories.event_repository import EventRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.booking import BookingResponse
 from app.schemas.user import UserPublicResponse
 from app.services.booking_service import BookingService
+from app.services.notification_service import NotificationService
 
 router = APIRouter(prefix="/events", tags=["bookings"])
 
@@ -27,8 +31,13 @@ def book(
     event_id: UUID,
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[BookingService, Depends(get_booking_service)],
+    events: Annotated[EventRepository, Depends(get_event_repository)],
+    notifications: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> BookingResponse:
     booking = service.book(event_id, user.id)
+    event = events.get(event_id)
+    if event is not None:
+        notifications.notify_booked(event, user.id, user.name)
     return BookingResponse.model_validate(booking)
 
 

@@ -208,7 +208,7 @@ def test_notification_repository_read_state(session: Session) -> None:
     first = repository.add(
         Notification(user_id=user.id, kind=NotificationKind.EVENT_PUBLISHED, message="первое")
     )
-    repository.add(
+    second = repository.add(
         Notification(user_id=user.id, kind=NotificationKind.EVENT_PUBLISHED, message="второе")
     )
 
@@ -218,6 +218,10 @@ def test_notification_repository_read_state(session: Session) -> None:
     repository.save(replace(first, read_at=datetime.now(UTC)))
     assert repository.count_unread(user.id) == 1
     assert repository.get(first.id).read_at is not None
+
+    repository.delete(second.id)
+    assert len(repository.list_by_user(user.id)) == 1
+    assert repository.count_unread(user.id) == 0
 
     with pytest.raises(KeyError):
         repository.save(

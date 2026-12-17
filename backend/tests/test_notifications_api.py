@@ -30,8 +30,85 @@ def test_publish_notifies_followers(client: TestClient) -> None:
     assert len(notifications) == 1
     assert notifications[0]["kind"] == "event_published"
     assert event["title"] in notifications[0]["message"]
+    assert organizer["user"]["name"] in notifications[0]["message"]
     assert notifications[0]["event_id"] == event["id"]
     assert notifications[0]["read_at"] is None
+
+
+def test_like_notifies_organizer_once(client: TestClient) -> None:
+    organizer = register(client)
+    visitor = register(client, email=VISITOR_EMAIL, name="Пётр Гость")
+    event = create_event(client, bearer(organizer))
+    publish(client, event["id"], bearer(organizer))
+
+    first = client.put(f"/api/events/{event['id']}/like", headers=bearer(visitor))
+    second = client.put(f"/api/events/{event['id']}/like", headers=bearer(visitor))
+
+    assert first.status_code == 200
+    assert second.json()["like_count"] == 1
+    items = client.get("/api/users/me/notifications", headers=bearer(organizer)).json()["items"]
+    assert [item["kind"] for item in items] == ["event_liked"]
+    assert "Пётр Гость" in items[0]["message"]
+    assert event["title"] in items[0]["message"]
+    assert items[0]["event_id"] == event["id"]
+
+
+def test_booking_notifies_organizer(client: TestClient) -> None:
+    organizer = register(client)
+    visitor = register(client, email=VISITOR_EMAIL, name="Пётр Гость")
+    event = create_event(client, bearer(organizer))
+    publish(client, event["id"], bearer(organizer))
+
+    booked = client.post(f"/api/events/{event['id']}/bookings", headers=bearer(visitor))
+
+    assert booked.status_code == 201
+    items = client.get("/api/users/me/notifications", headers=bearer(organizer)).json()["items"]
+    assert [item["kind"] for item in items] == ["event_booked"]
+    assert "Пётр Гость" in items[0]["message"]
+    assert event["title"] in items[0]["message"]
+    unread = client.get("/api/users/me/notifications/unread-count", headers=bearer(organizer))
+    assert unread.json() == {"unread": 1}
+
+
+def test_own_like_and_booking_do_not_notify(client: TestClient) -> None:
+    organizer = register(client)
+    event = create_event(client, bearer(organizer))
+    publish(client, event["id"], bearer(organizer))
+
+    client.put(f"/api/events/{event['id']}/like", headers=bearer(organizer))
+    client.post(f"/api/events/{event['id']}/bookings", headers=bearer(organizer))
+
+    items = client.get("/api/users/me/notifications", headers=bearer(organizer)).json()["items"]
+    assert items == []
+
+
+def test_delete_notification(client: TestClient) -> None:
+    organizer = register(client)
+    follower = register(client, email=VISITOR_EMAIL)
+    stranger = register(client, email="stranger@example.com")
+    _follow(client, follower, organizer)
+    event = create_event(client, bearer(organizer))
+    publish(client, event["id"], bearer(organizer))
+    notification_id = client.get("/api/users/me/notifications", headers=bearer(follower)).json()[
+        "items"
+    ][0]["id"]
+
+    foreign = client.delete(
+        f"/api/users/me/notifications/{notification_id}", headers=bearer(stranger)
+    )
+    removed = client.delete(
+        f"/api/users/me/notifications/{notification_id}", headers=bearer(follower)
+    )
+    again = client.delete(
+        f"/api/users/me/notifications/{notification_id}", headers=bearer(follower)
+    )
+
+    assert foreign.status_code == 403
+    assert removed.status_code == 204
+    assert again.status_code == 404
+    assert client.get("/api/users/me/notifications", headers=bearer(follower)).json()["items"] == []
+    unread = client.get("/api/users/me/notifications/unread-count", headers=bearer(follower))
+    assert unread.json() == {"unread": 0}
 
 
 def test_non_follower_receives_nothing(client: TestClient) -> None:

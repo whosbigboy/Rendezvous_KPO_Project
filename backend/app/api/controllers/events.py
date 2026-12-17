@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, status
 from app.api.dependencies import (
     get_booking_repository,
     get_current_user,
+    get_event_repository,
     get_event_service,
     get_like_service,
     get_notification_service,
@@ -18,6 +19,7 @@ from app.api.presenters import event_to_response
 from app.models.event import Event
 from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
+from app.repositories.event_repository import EventRepository
 from app.repositories.subscription_repository import SubscriptionRepository
 from app.schemas.event import (
     CreateEventRequest,
@@ -127,7 +129,7 @@ def publish_event(
     notifications: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> EventResponse:
     event = service.publish(event_id, actor)
-    notifications.notify_published(event)
+    notifications.notify_published(event, actor.name)
     return _response(event, bookings, likes, actor)
 
 
@@ -148,9 +150,16 @@ def like_event(
     event_id: UUID,
     user: Annotated[User, Depends(get_current_user)],
     likes: Annotated[LikeService, Depends(get_like_service)],
+    events: Annotated[EventRepository, Depends(get_event_repository)],
+    notifications: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> LikeStateResponse:
-    """Идемпотентно: повторный запрос не создаёт второй лайк."""
+    """Идемпотентно: повторный запрос не создаёт второй лайк и второе уведомление."""
+    already_liked = likes.state(event_id, user.id)[1]
     count, liked = likes.like(event_id, user.id)
+    if not already_liked:
+        event = events.get(event_id)
+        if event is not None:
+            notifications.notify_liked(event, user.id, user.name)
     return LikeStateResponse(liked=liked, like_count=count)
 
 
