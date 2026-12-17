@@ -105,6 +105,29 @@ describe("AuthProvider", () => {
     expect(screen.getByTestId("user")).toHaveTextContent("гость");
     expect(tokenStore.get()).toBeNull();
   });
+
+  it("не стирает токен, если проверка сессии оборвана сетевой ошибкой", async () => {
+    tokenStore.set("live-token");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      })
+    );
+    renderAuth();
+
+    await waitFor(() => expect(screen.getByTestId("user")).toHaveTextContent("гость"));
+    expect(tokenStore.get()).toBe("live-token");
+  });
+
+  it("отклонённый токен (401) очищает сохранённую сессию при загрузке", async () => {
+    tokenStore.set("revoked-token");
+    stubFetch(() => jsonResponse({ detail: "Token has been revoked" }, 401));
+    renderAuth();
+
+    await waitFor(() => expect(tokenStore.get()).toBeNull());
+    expect(screen.getByTestId("user")).toHaveTextContent("гость");
+  });
 });
 
 describe("api client on 401", () => {

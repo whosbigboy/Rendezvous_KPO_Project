@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { api, AUTH_EXPIRED_EVENT, tokenStore } from "../api/client";
+import { ApiError, api, AUTH_EXPIRED_EVENT, tokenStore } from "../api/client";
 import type { AuthResponse, UserDto } from "../api/types";
 
 type RegisterPayload = {
@@ -54,8 +54,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setToken(stored);
         }
       })
-      .catch(() => {
-        if (!cancelled) {
+      .catch((cause: unknown) => {
+        if (cancelled) {
+          return;
+        }
+        // Сессию сбрасывает только явный отказ сервера (401). Оборванный
+        // переходом или сетевой сбой запрос не должен стирать сохранённый токен.
+        if (cause instanceof ApiError && cause.status === 401) {
           tokenStore.clear();
           setToken(null);
           setUser(null);
