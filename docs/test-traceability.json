@@ -1,0 +1,207 @@
+{
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "task": "Регистрация, вход и выход из аккаунта; неверный пароль и отзыв токена",
+      "source": "LAB5_REPORT.md §8.7, этап 1",
+      "tests": ["SC-01", "SC-10", "E2E-02", "E2E-03", "E2E-04"],
+      "files": [
+        "backend/tests/test_auth_api.py",
+        "backend/tests/test_scenarios_api.py",
+        "frontend/src/auth/AuthContext.test.tsx",
+        "frontend/src/components/AuthModal.test.tsx",
+        "e2e/auth.spec.ts"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-02",
+      "task": "Личный кабинет и настройки профиля: имя, брони, история посещений, смена имени",
+      "source": "README.md, раздел API «Пользователи»",
+      "tests": ["SC-09", "E2E-07", "E2E-13"],
+      "files": [
+        "backend/tests/test_profile_api.py",
+        "backend/tests/test_my_events_api.py",
+        "frontend/src/pages/Account.test.tsx",
+        "frontend/src/pages/Settings.test.tsx",
+        "e2e/account.spec.ts"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-03",
+      "task": "Мероприятия: создание черновика, правка, публикация и снятие с афиши",
+      "source": "LAB5_REPORT.md §8.7, этап 3",
+      "tests": ["SC-02", "SC-03", "E2E-05", "E2E-06"],
+      "files": [
+        "backend/tests/test_events_api.py",
+        "frontend/src/pages/CreateEvent.test.tsx",
+        "frontend/src/pages/EditEvent.test.tsx",
+        "e2e/events.spec.ts"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-04",
+      "task": "Права владельца: чужую встречу нельзя править, публиковать, отменять и видеть её участников",
+      "source": "LAB5_REPORT.md §8.6, бизнес-правила",
+      "tests": ["SC-03", "SC-07"],
+      "files": [
+        "backend/tests/test_events_api.py",
+        "backend/tests/test_bookings_api.py",
+        "backend/tests/test_scenarios_api.py"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-05",
+      "task": "Афиша: фильтр по типу, поиск, постраничная выдача и лента подписок",
+      "source": "README.md, эндпоинт GET /api/events",
+      "tests": ["SC-08", "E2E-01"],
+      "files": [
+        "backend/tests/test_pagination_api.py",
+        "backend/tests/test_events_api.py",
+        "frontend/src/pages/Home.test.tsx",
+        "e2e/feed.spec.ts"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-06",
+      "task": "Брони: создание, лимит мест, повторная бронь и отмена",
+      "source": "LAB5_REPORT.md §8.7, этап 3",
+      "tests": ["SC-01", "SC-04", "E2E-07", "E2E-08"],
+      "files": [
+        "backend/tests/test_bookings_api.py",
+        "backend/tests/test_scenarios_api.py",
+        "frontend/src/pages/EventDetails.test.tsx",
+        "e2e/events.spec.ts"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-07",
+      "task": "Лайки: идемпотентность, счётчик и личный список понравившегося",
+      "source": "README.md, эндпоинт PUT/DELETE /api/events/{id}/like",
+      "tests": ["SC-06", "E2E-09"],
+      "files": [
+        "backend/tests/test_likes_api.py",
+        "backend/tests/test_scenarios_api.py",
+        "frontend/src/components/EventCard.test.tsx",
+        "e2e/social.spec.ts"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-08",
+      "task": "Подписки на организаторов, каталог организаторов и публичный профиль",
+      "source": "README.md, эндпоинты /api/users/{id}/subscription и /api/users/organizers",
+      "tests": ["SC-05", "SC-09", "E2E-10"],
+      "files": [
+        "backend/tests/test_subscriptions_api.py",
+        "backend/tests/test_organizers_api.py",
+        "frontend/src/pages/Organizers.test.tsx",
+        "frontend/src/pages/Organizer.test.tsx",
+        "e2e/social.spec.ts"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-09",
+      "task": "Уведомления: публикация, лайк и бронь; непрочитанные, прочтение и удаление",
+      "source": "LAB5_REPORT.md §8.7, этап 4",
+      "tests": ["SC-05", "SC-06", "E2E-11", "E2E-12"],
+      "files": [
+        "backend/tests/test_notifications_api.py",
+        "frontend/src/pages/Notifications.test.tsx",
+        "frontend/src/components/Layout.test.tsx",
+        "e2e/notifications.spec.ts"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-10",
+      "task": "Отмена мероприятия автором: статус cancelled, снятие с афиши, блокировка новых броней",
+      "source": "LAB5_REPORT.md §8.7, этап 3",
+      "tests": ["SC-07", "E2E-12"],
+      "files": [
+        "backend/tests/test_events_api.py",
+        "backend/tests/test_bookings_api.py",
+        "e2e/notifications.spec.ts"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-11",
+      "task": "Хранение в SQL: SQLAlchemy-репозитории, схема и миграции Alembic",
+      "source": "LAB5_REPORT.md §8.7, этап 2",
+      "tests": ["SC-10"],
+      "files": ["backend/tests/test_sql_repositories.py", "backend/tests/test_scenarios_api.py"],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-12",
+      "task": "SPA-маршруты и страницы: афиша, встреча, организаторы, кабинет, настройки, 404",
+      "source": "LAB5_REPORT.md §8.7, этап 5",
+      "tests": ["E2E-01", "E2E-13"],
+      "files": [
+        "frontend/src/App.tsx",
+        "frontend/src/pages/NotFound.test.tsx",
+        "frontend/src/pages/EventDetails.test.tsx",
+        "frontend/src/components/Layout.test.tsx",
+        "e2e/account.spec.ts"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-13",
+      "task": "Сессия пользователя: истечение и отзыв токена, повторный вход и сохранение токена при сбоях сети",
+      "source": "README.md, раздел «Аутентификация»",
+      "tests": ["SC-10", "E2E-04"],
+      "files": [
+        "frontend/src/api/client.test.ts",
+        "frontend/src/auth/AuthContext.test.tsx",
+        "backend/tests/test_auth_api.py",
+        "e2e/auth.spec.ts"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-14",
+      "task": "Конфигурация и безопасность: production-секрет, CORS и валидация настроек",
+      "source": "README.md, раздел «Запуск»",
+      "tests": [],
+      "files": ["backend/tests/test_config.py", "backend/app/core/config.py"],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-15",
+      "task": "Инфраструктура качества: единый прогон, метрики и сводный отчёт о тестировании",
+      "source": "План ЛР7, раздел 5",
+      "tests": [],
+      "files": [
+        "scripts/quality.mjs",
+        "scripts/test-all.mjs",
+        "scripts/collect-metrics.mjs",
+        "scripts/metrics/summary.mjs",
+        "scripts/reports/aggregate.mjs",
+        "scripts/reports/check-traceability.mjs",
+        "docs/test-traceability.json"
+      ],
+      "status": "covered"
+    },
+    {
+      "id": "REQ-16",
+      "task": "E2E-тесты и CI: Playwright против реального стека, артефакты и публикация отчётов",
+      "source": "План ЛР7, разделы 4–5",
+      "tests": [],
+      "files": [
+        "playwright.config.ts",
+        "e2e/global-setup.ts",
+        "e2e/helpers.ts",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "covered"
+    }
+  ]
+}
