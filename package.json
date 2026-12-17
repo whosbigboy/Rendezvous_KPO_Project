@@ -20,7 +20,8 @@
     "prepare": "husky",
     "dev:web": "npm --prefix frontend run dev",
     "build:web": "npm --prefix frontend run build",
-    "test:web": "npm --prefix frontend run test"
+    "test:web": "npm --prefix frontend run test",
+    "test:web:coverage": "npm --prefix frontend run test:coverage"
   },
   "engines": {
     "node": ">=20"
