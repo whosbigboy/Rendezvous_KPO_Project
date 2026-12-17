@@ -1,8 +1,8 @@
 .hero {
-  padding: 44px 56px 26px;
+  padding: 20px 56px 18px;
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 32px;
 }
 
@@ -37,6 +37,13 @@
 
 .heroArt {
   width: 300px;
+}
+
+.sortRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
 }
 
 .search {

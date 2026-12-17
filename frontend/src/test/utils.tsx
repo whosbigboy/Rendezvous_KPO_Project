@@ -12,11 +12,11 @@ export function renderWithProviders(ui: ReactElement, route = "/") {
   });
   return render(
     <QueryClientProvider client={client}>
-      <AuthProvider>
-        <AuthModalProvider>
-          <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
-        </AuthModalProvider>
-      </AuthProvider>
+      <MemoryRouter initialEntries={[route]}>
+        <AuthProvider>
+          <AuthModalProvider>{ui}</AuthModalProvider>
+        </AuthProvider>
+      </MemoryRouter>
     </QueryClientProvider>
   );
 }
