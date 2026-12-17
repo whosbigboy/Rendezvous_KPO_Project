@@ -39,8 +39,27 @@ export function OrganizersPage() {
             мероприятия появятся у вас в уведомлениях.
           </p>
         </div>
-        <div className={styles.heroSide}>
-          <PageArt kind="organizers" className={styles.heroArt} />
+        <PageArt kind="organizers" className={styles.heroArt} />
+      </section>
+
+      <section className={styles.section}>
+        <div className={styles.toolbar}>
+          <div className={styles.sortRow} role="group" aria-label="Сортировка организаторов">
+            {SORTS.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={`chip ${sort === item.key ? "chipActive" : ""}`}
+                aria-pressed={sort === item.key}
+                onClick={() => {
+                  setSort(item.key);
+                  setPage(1);
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
           <form
             className={styles.search}
             onSubmit={(event) => {
@@ -57,25 +76,6 @@ export function OrganizersPage() {
             />
             <button type="submit">Искать</button>
           </form>
-        </div>
-      </section>
-
-      <section className={styles.section}>
-        <div className={styles.sortRow} role="group" aria-label="Сортировка организаторов">
-          {SORTS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              className={`chip ${sort === item.key ? "chipActive" : ""}`}
-              aria-pressed={sort === item.key}
-              onClick={() => {
-                setSort(item.key);
-                setPage(1);
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
         </div>
 
         {organizers.isLoading && <p className="muted">Загружаем организаторов…</p>}
