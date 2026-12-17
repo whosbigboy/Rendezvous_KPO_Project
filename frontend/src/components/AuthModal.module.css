@@ -122,6 +122,20 @@
   padding-right: 44px;
 }
 
+/* Прячем встроенную кнопку показа пароля браузера (Edge/IE), чтобы осталась одна своя. */
+.passwordWrap input::-ms-reveal,
+.passwordWrap input::-ms-clear {
+  display: none;
+}
+
+.passwordWrap input::-webkit-credentials-auto-fill-button,
+.passwordWrap input::-webkit-contacts-auto-fill-button {
+  visibility: hidden;
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
+
 .eye {
   position: absolute;
   right: 6px;

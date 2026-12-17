@@ -20,14 +20,17 @@ export function CreateEventPage() {
 
   if (!user) {
     return (
-      <div className={styles.guest}>
-        <h1>Новое мероприятие</h1>
-        <p className="muted">
-          Войдите в аккаунт — и сможете создать встречу: автор становится её организатором.
-        </p>
-        <button type="button" className="btn btnSolid" onClick={openAuth}>
-          Войти или зарегистрироваться
-        </button>
+      <div className={styles.guestWithArt}>
+        <PageArt kind="create" className={styles.guestArt} />
+        <div className={styles.guestText}>
+          <h1>Новое мероприятие</h1>
+          <p className="muted">
+            Войдите в аккаунт — и сможете создать встречу: автор становится её организатором.
+          </p>
+          <button type="button" className="btn btnSolid" onClick={openAuth}>
+            Войти или зарегистрироваться
+          </button>
+        </div>
       </div>
     );
   }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { useUpdateProfile } from "../api/hooks";
 import { useAuth } from "../auth/AuthContext";
@@ -9,6 +10,7 @@ import styles from "./Page.module.css";
 export function SettingsPage() {
   const { user, refresh, logout } = useAuth();
   const openAuth = useOpenAuth();
+  const navigate = useNavigate();
   const update = useUpdateProfile();
   const [name, setName] = useState(user?.name ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +99,14 @@ export function SettingsPage() {
               Токен будет отозван на сервере, а кеш личных данных очистится. Войти снова можно в
               любой момент.
             </p>
-            <button type="button" className={`btn ${styles.signoutButton}`} onClick={logout}>
+            <button
+              type="button"
+              className={`btn ${styles.signoutButton}`}
+              onClick={() => {
+                logout();
+                navigate("/");
+              }}
+            >
               Выйти из аккаунта
             </button>
           </div>
