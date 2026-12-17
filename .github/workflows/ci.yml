@@ -265,6 +265,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: backend-reports
+          path: reports
       - uses: actions/download-artifact@v4
         with:
           name: e2e-reports
