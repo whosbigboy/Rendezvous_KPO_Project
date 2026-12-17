@@ -25,6 +25,7 @@ module.exports = {
         "release",
         "metrics",
         "tests",
+        "e2e",
         "deps",
         "docker",
         "infra"
