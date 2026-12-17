@@ -8,6 +8,7 @@ import {
   useMyBookings,
   useMySubscriptions,
   useOrganizer,
+  useParticipants,
   useSubscribe,
   useToggleLike
 } from "../api/hooks";
@@ -40,6 +41,10 @@ export function EventDetailsPage() {
   const book = useBook();
   const cancel = useCancelBooking();
   const subscribe = useSubscribe();
+  const participants = useParticipants(
+    id,
+    Boolean(user && event.data && user.id === event.data.organizer_id)
+  );
 
   if (event.isLoading) {
     return <p className="muted container">Загружаем мероприятие…</p>;
@@ -157,6 +162,32 @@ export function EventDetailsPage() {
               </b>
             </div>
           </div>
+
+          {isOwnEvent && (
+            <div className={`${styles.panel} ${styles.details}`}>
+              <h3>Отклики на встречу</h3>
+              <div className={styles.row}>
+                <span>Лайков</span>
+                <b>♥ {data.like_count}</b>
+              </div>
+              <div className={styles.row}>
+                <span>Записалось</span>
+                <b>
+                  {data.booked_count} из {data.capacity}
+                </b>
+              </div>
+              {participants.isLoading && <p className={styles.note}>Загружаем участников…</p>}
+              {participants.data && participants.data.items.length > 0 ? (
+                <ul className={styles.participants}>
+                  {participants.data.items.map((person) => (
+                    <li key={person.id}>{person.name}</li>
+                  ))}
+                </ul>
+              ) : (
+                !participants.isLoading && <p className={styles.note}>Пока никто не записался.</p>
+              )}
+            </div>
+          )}
         </section>
 
         <aside>
@@ -206,7 +237,9 @@ export function EventDetailsPage() {
               <button
                 type="button"
                 className={`btn ${styles.heart} ${data.liked_by_me ? styles.heartOn : ""}`}
-                aria-label="Нравится"
+                aria-label={`Нравится: ${data.like_count}`}
+                aria-pressed={data.liked_by_me}
+                title={`Нравится: ${data.like_count}`}
                 onClick={() =>
                   gate(() => like.mutate({ eventId: data.id, liked: data.liked_by_me }))
                 }

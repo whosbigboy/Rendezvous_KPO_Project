@@ -151,6 +151,11 @@ describe("HomePage", () => {
       expect(
         urls.some((url) => url.includes("/users/organizers") && url.includes("subscribed=true"))
       ).toBe(true);
+      expect(
+        urls.some(
+          (url) => url.includes("/users/organizers") && url.includes("exclude_subscribed=true")
+        )
+      ).toBe(true);
     });
   });
 });

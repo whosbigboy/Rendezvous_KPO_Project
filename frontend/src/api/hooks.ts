@@ -16,6 +16,8 @@ import type {
   UserDto
 } from "./types";
 
+export type OrganizerSort = "popular" | "events" | "name_asc" | "name_desc";
+
 function toSearch(params: object): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params as Record<string, unknown>)) {
@@ -44,10 +46,28 @@ export function useEvent(id: string | undefined) {
   });
 }
 
-export function useOrganizers(params: { q?: string; subscribed?: boolean } & Paging = {}) {
+export function useOrganizers(
+  params: {
+    q?: string;
+    subscribed?: boolean;
+    exclude_subscribed?: boolean;
+    sort?: OrganizerSort;
+  } & Paging = {}
+) {
   return useQuery({
     queryKey: ["organizers", params],
     queryFn: () => api<Page<OrganizerDto>>(`/users/organizers${toSearch(params)}`)
+  });
+}
+
+/** Участники встречи: доступны только её автору. */
+export function useParticipants(eventId: string | undefined, enabled: boolean) {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ["participants", eventId, token],
+    queryFn: () =>
+      api<Page<UserDto>>(`/events/${eventId}/participants${toSearch({ limit: 100 })}`, { token }),
+    enabled: enabled && Boolean(eventId) && Boolean(token)
   });
 }
 
@@ -224,6 +244,19 @@ export function useReadNotification() {
         method: "POST",
         token
       }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["notifications"] });
+      void client.invalidateQueries({ queryKey: ["unread"] });
+    }
+  });
+}
+
+export function useDeleteNotification() {
+  const { token } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (notificationId: string) =>
+      api<void>(`/users/me/notifications/${notificationId}`, { method: "DELETE", token }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["notifications"] });
       void client.invalidateQueries({ queryKey: ["unread"] });

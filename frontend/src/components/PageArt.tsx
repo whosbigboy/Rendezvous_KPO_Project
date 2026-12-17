@@ -13,6 +13,7 @@ export type ArtKind =
   | "notifications"
   | "organizers"
   | "profile"
+  | "profileGuest"
   | "organizer"
   | "notfound";
 
@@ -707,6 +708,115 @@ function NotFoundArt() {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Пустой кабинет гостя: большая арка с фонарём, ключом и веткой        */
+/* ------------------------------------------------------------------ */
+function ProfileGuestArt() {
+  return (
+    <svg viewBox="0 0 460 460" className={styles.art} aria-hidden="true">
+      {/* арка-окно */}
+      <path
+        d="M96 436 V216 A116 116 0 0 1 328 216 V436 Z"
+        fill={C.peach50}
+        stroke={C.line}
+        strokeWidth={2}
+      />
+      <path d="M120 426 V222 A92 92 0 0 1 304 222 V426" {...soft} strokeDasharray="2 8" />
+      <path
+        d="M146 436 V232 A66 66 0 0 1 278 232 V436"
+        fill={C.cream}
+        stroke={C.peach200}
+        strokeWidth={2}
+      />
+
+      {/* солнце справа сверху */}
+      <circle cx="392" cy="96" r="40" fill="#fdeee0" stroke={C.peach200} strokeWidth={2} />
+      <circle
+        cx="392"
+        cy="96"
+        r="54"
+        fill="none"
+        stroke={C.skin}
+        strokeWidth={2}
+        strokeDasharray="2 9"
+        strokeLinecap="round"
+      />
+      <circle cx="392" cy="96" r="14" fill={C.peach200} />
+
+      {/* фонарь на нити внутри арки */}
+      <g>
+        <path d="M212 74 V116" fill="none" stroke={C.dark} strokeWidth={1.8} />
+        <rect x="201" y="110" width="22" height="8" rx="3" fill={C.dark} />
+        <path
+          d="M190 118 H234 L244 136 L234 182 H190 L180 136 Z"
+          fill={C.accent}
+          stroke={C.dark}
+          strokeWidth={1.8}
+        />
+        <ellipse cx="212" cy="150" rx="8" ry="15" fill={C.cream} opacity={0.85} />
+      </g>
+
+      {/* ключ */}
+      <g transform="translate(186 288) rotate(36)">
+        <rect
+          x="36"
+          y="-9"
+          width="104"
+          height="18"
+          rx="6"
+          fill={C.skin}
+          stroke={C.dark}
+          strokeWidth={2}
+        />
+        <rect
+          x="108"
+          y="9"
+          width="13"
+          height="22"
+          rx="3"
+          fill={C.peach200}
+          stroke={C.dark}
+          strokeWidth={2}
+        />
+        <rect
+          x="82"
+          y="9"
+          width="13"
+          height="30"
+          rx="3"
+          fill={C.peach200}
+          stroke={C.dark}
+          strokeWidth={2}
+        />
+      </g>
+      <circle cx="186" cy="288" r="40" fill={C.peach100} stroke={C.accent} strokeWidth={2.5} />
+      <circle cx="186" cy="288" r="26" fill={C.cream} stroke={C.peach200} strokeWidth={2} />
+      <circle cx="186" cy="288" r="11" fill={C.peach200} />
+
+      {/* ветвь у основания арки */}
+      <path
+        d="M104 438 C138 400 176 390 214 408"
+        fill="none"
+        stroke={C.dark}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+      <Leaf x={118} y={420} rotate={-150} scale={0.85} />
+      <Leaf x={148} y={404} rotate={-40} scale={0.95} />
+      <Leaf x={178} y={398} rotate={-30} scale={0.85} />
+      <Leaf x={204} y={406} rotate={-70} scale={0.7} />
+
+      {/* искры и линия пола */}
+      <Star x={78} y={104} r={11} fill={C.accent} />
+      <Star x={352} y={226} r={8} fill={C.peach200} />
+      <Star x={64} y={286} r={7} fill={C.peach200} />
+      <circle cx="330" cy="352" r="5" fill={C.skin} />
+      <circle cx="76" cy="382" r="4" fill={C.peach200} />
+      <path d="M62 440 H412" stroke={C.line} strokeWidth={2} strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const ART: Record<ArtKind, () => ReactElement> = {
   home: HomeArt,
   create: CreateArt,
@@ -714,6 +824,7 @@ const ART: Record<ArtKind, () => ReactElement> = {
   notifications: NotificationsArt,
   organizers: OrganizersArt,
   profile: ProfileArt,
+  profileGuest: ProfileGuestArt,
   organizer: OrganizerArt,
   notfound: NotFoundArt
 };

@@ -1,7 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { useNotifications, useReadNotification, useUnreadCount } from "../api/hooks";
+import {
+  useDeleteNotification,
+  useNotifications,
+  useReadNotification,
+  useUnreadCount
+} from "../api/hooks";
 import { useAuth } from "../auth/AuthContext";
 import { useOpenAuth } from "../components/AuthModal";
 import { PageArt } from "../components/PageArt";
@@ -32,6 +37,7 @@ export function NotificationsPage() {
   });
   const unread = useUnreadCount();
   const read = useReadNotification();
+  const remove = useDeleteNotification();
 
   const items = useMemo(() => notifications.data?.items ?? [], [notifications.data]);
 
@@ -120,6 +126,16 @@ export function NotificationsPage() {
                   Прочитано
                 </button>
               )}
+              <button
+                type="button"
+                className={styles.remove}
+                aria-label="Удалить уведомление"
+                title="Удалить"
+                onClick={() => remove.mutate(item.id)}
+                disabled={remove.isPending}
+              >
+                ×
+              </button>
             </article>
           ))}
           <Pager

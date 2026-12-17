@@ -5,6 +5,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  position: relative;
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease;
@@ -97,6 +98,13 @@
   font-weight: 400;
   font-size: 19px;
   line-height: 1.25;
+}
+
+/* Заголовок-ссылка растягивается на всю карточку: кликабельна любая её часть. */
+.body h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 .meta {

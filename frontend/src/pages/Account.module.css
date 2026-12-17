@@ -1,6 +1,44 @@
 .guest {
-  padding: 80px 56px;
-  max-width: 640px;
+  position: relative;
+  min-height: 620px;
+  padding: 84px 56px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.guestText {
+  max-width: 540px;
+  position: relative;
+  z-index: 1;
+}
+
+.guestArt {
+  position: absolute;
+  right: 7%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 460px;
+  max-width: 38vw;
+  pointer-events: none;
+}
+
+@media (max-width: 1180px) {
+  .guestArt {
+    right: 3%;
+    width: 380px;
+  }
+}
+
+@media (max-width: 860px) {
+  .guest {
+    min-height: 0;
+    display: block;
+  }
+
+  .guestArt {
+    display: none;
+  }
 }
 
 .guest h1 {
@@ -136,6 +174,29 @@
   background: #fff;
   padding: 14px;
   margin-bottom: 12px;
+  position: relative;
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.booking:hover {
+  border-color: var(--peach-200);
+  box-shadow: 0 10px 24px rgba(196, 121, 90, 0.1);
+}
+
+/* Заголовок растягивается на всю карточку: клик в любом месте ведёт на встречу. */
+.info h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.foot a,
+.foot button {
+  position: relative;
+  z-index: 1;
 }
 
 .thumb {
@@ -244,8 +305,30 @@
   border-left: 2px solid var(--accent);
   border-radius: 10px;
   background: #fff;
-  padding: 12px 16px;
+  padding: 12px 44px 12px 16px;
   margin-bottom: 10px;
+  position: relative;
+}
+
+.notificationRemove {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.notificationRemove:hover {
+  color: var(--accent-dark);
+  background: var(--peach-100);
 }
 
 .notificationRead {

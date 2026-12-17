@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useOrganizers } from "../api/hooks";
+import type { OrganizerSort } from "../api/hooks";
 import { OrganizerCard } from "../components/OrganizerCard";
 import { PageArt } from "../components/PageArt";
 import { Pager } from "../components/Pager";
@@ -8,12 +9,21 @@ import styles from "./Organizers.module.css";
 
 const PAGE = 9;
 
+const SORTS: { key: OrganizerSort; label: string }[] = [
+  { key: "popular", label: "По подписчикам" },
+  { key: "events", label: "По мероприятиям" },
+  { key: "name_asc", label: "По алфавиту: А — Я" },
+  { key: "name_desc", label: "По алфавиту: Я — А" }
+];
+
 export function OrganizersPage() {
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<OrganizerSort>("popular");
   const [page, setPage] = useState(1);
   const organizers = useOrganizers({
     q: query || undefined,
+    sort,
     limit: PAGE,
     offset: (page - 1) * PAGE
   });
@@ -51,6 +61,23 @@ export function OrganizersPage() {
       </section>
 
       <section className={styles.section}>
+        <div className={styles.sortRow} role="group" aria-label="Сортировка организаторов">
+          {SORTS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className={`chip ${sort === item.key ? "chipActive" : ""}`}
+              aria-pressed={sort === item.key}
+              onClick={() => {
+                setSort(item.key);
+                setPage(1);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
         {organizers.isLoading && <p className="muted">Загружаем организаторов…</p>}
         {organizers.isError && <p className={styles.error}>Не удалось загрузить организаторов</p>}
         {organizers.data && organizers.data.items.length === 0 && (

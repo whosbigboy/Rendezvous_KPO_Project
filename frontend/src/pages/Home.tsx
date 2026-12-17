@@ -45,6 +45,8 @@ export function HomePage() {
   const showFollowed = subscribed && Boolean(user);
   const authors = useOrganizers({
     subscribed: showFollowed || undefined,
+    // Популярные советуем без тех авторов, на которых уже подписаны: показываем следующих.
+    exclude_subscribed: !showFollowed && user ? true : undefined,
     limit: AUTHORS_PAGE,
     offset: (authorsPage - 1) * AUTHORS_PAGE
   });
@@ -164,9 +166,7 @@ export function HomePage() {
       <section id="organizers" className={styles.section}>
         <div className="sectionTitle">
           <h2>
-            {showFollowed
-              ? "Организаторы, на которых вы подписаны"
-              : "Организаторы, за которыми следят"}
+            {showFollowed ? "Организаторы, на которых вы подписаны" : "Популярные организаторы"}
           </h2>
           {showFollowed && (
             <Link to="/organizers" className={styles.moreLink}>
@@ -180,7 +180,9 @@ export function HomePage() {
           <p className="muted">
             {showFollowed
               ? "Вы пока ни на кого не подписаны — загляните в каталог организаторов."
-              : "Пока нет авторов с опубликованными встречами."}
+              : user
+                ? "Вы подписаны на всех авторов каталога — новых предложений пока нет."
+                : "Пока нет авторов с опубликованными встречами."}
           </p>
         )}
 

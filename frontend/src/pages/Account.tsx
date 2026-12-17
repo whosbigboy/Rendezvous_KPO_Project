@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import {
   useCancelBooking,
+  useDeleteNotification,
   useMyBookings,
   useMyEvents,
   useMyEventsSummary,
@@ -62,17 +63,21 @@ export function AccountPage() {
   const cancel = useCancelBooking();
   const publish = usePublishEvent();
   const read = useReadNotification();
+  const removeNotification = useDeleteNotification();
 
   if (!user) {
     return (
       <div className={styles.guest}>
-        <h1>Личный кабинет</h1>
-        <p className="muted">
-          Брони, понравившиеся встречи и уведомления видны после входа. Афиша открыта всем.
-        </p>
-        <button type="button" className="btn btnSolid" onClick={openAuth}>
-          Войти или зарегистрироваться
-        </button>
+        <PageArt kind="profileGuest" className={styles.guestArt} />
+        <div className={styles.guestText}>
+          <h1>Личный кабинет</h1>
+          <p className="muted">
+            Брони, понравившиеся встречи и уведомления видны после входа. Афиша открыта всем.
+          </p>
+          <button type="button" className="btn btnSolid" onClick={openAuth}>
+            Войти или зарегистрироваться
+          </button>
+        </div>
       </div>
     );
   }
@@ -344,6 +349,16 @@ export function AccountPage() {
                     Прочитано
                   </button>
                 )}
+                <button
+                  type="button"
+                  className={styles.notificationRemove}
+                  aria-label="Удалить уведомление"
+                  title="Удалить"
+                  onClick={() => removeNotification.mutate(item.id)}
+                  disabled={removeNotification.isPending}
+                >
+                  ×
+                </button>
               </article>
             ))}
             <Pager

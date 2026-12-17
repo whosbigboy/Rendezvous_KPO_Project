@@ -11,8 +11,30 @@
   border-left: 2px solid var(--accent);
   border-radius: 12px;
   background: #fff;
-  padding: 14px 18px;
+  padding: 14px 48px 14px 18px;
   margin-bottom: 10px;
+  position: relative;
+}
+
+.remove {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.remove:hover {
+  color: var(--accent-dark);
+  background: var(--peach-100);
 }
 
 .read {
