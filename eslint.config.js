@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["dist", "coverage", "reports", "node_modules", "frontend"]
+    ignores: ["dist", "coverage", "reports", "node_modules", "frontend", ".github/modernize"]
   },
   {
     languageOptions: {
