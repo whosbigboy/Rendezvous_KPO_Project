@@ -1,8 +1,8 @@
 node_modules/
 dist/
 *.tsbuildinfo
-coverage/
-reports/
+/coverage/
+/reports/
 .stages/
 .env
 .env.*

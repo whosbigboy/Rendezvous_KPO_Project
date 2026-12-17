@@ -50,6 +50,7 @@ const complexity = complexityMetrics(sources);
 // --- 5-6. Покрытие строк и ветвлений ---
 const tsCoverageReport = readJson("coverage/coverage-summary.json")?.total ?? null;
 const pyCoverageReport = readJson("reports/coverage-python.json")?.totals ?? null;
+const webCoverageReport = readJson("reports/coverage-web/coverage-summary.json")?.total ?? null;
 
 const tsCoverage = {
   linesPct: round(tsCoverageReport?.lines?.pct),
@@ -63,37 +64,60 @@ const pythonCoverage = {
   functionsPct: null,
   branchesPct: ratioPercent(pyCoverageReport?.covered_branches, pyCoverageReport?.num_branches)
 };
+const webCoverage = {
+  linesPct: round(webCoverageReport?.lines?.pct),
+  statementsPct: round(webCoverageReport?.statements?.pct),
+  functionsPct: round(webCoverageReport?.functions?.pct),
+  branchesPct: round(webCoverageReport?.branches?.pct)
+};
 
 const combinedLines = (() => {
   const tsTotal = tsCoverageReport?.lines?.total ?? 0;
   const tsCovered = tsCoverageReport?.lines?.covered ?? 0;
   const pyTotal = pyCoverageReport?.num_statements ?? 0;
   const pyCovered = pyCoverageReport?.covered_lines ?? 0;
-  return ratioPercent(tsCovered + pyCovered, tsTotal + pyTotal);
+  const webTotal = webCoverageReport?.lines?.total ?? 0;
+  const webCovered = webCoverageReport?.lines?.covered ?? 0;
+  return ratioPercent(tsCovered + pyCovered + webCovered, tsTotal + pyTotal + webTotal);
 })();
 const combinedBranches = (() => {
   const tsTotal = tsCoverageReport?.branches?.total ?? 0;
   const tsCovered = tsCoverageReport?.branches?.covered ?? 0;
   const pyTotal = pyCoverageReport?.num_branches ?? 0;
   const pyCovered = pyCoverageReport?.covered_branches ?? 0;
-  return ratioPercent(tsCovered + pyCovered, tsTotal + pyTotal);
+  const webTotal = webCoverageReport?.branches?.total ?? 0;
+  const webCovered = webCoverageReport?.branches?.covered ?? 0;
+  return ratioPercent(tsCovered + pyCovered + webCovered, tsTotal + pyTotal + webTotal);
 })();
 
 // --- 7-8. Тесты и время их выполнения ---
+const vitestDurationMs = (report) => {
+  const results = report?.testResults ?? [];
+  const end = Math.max(...results.map((item) => item.endTime ?? 0), 0);
+  const start = report?.startTime ?? 0;
+  return start && end > start ? Math.round(end - start) : null;
+};
+
+const emptyTests = { total: null, passed: null, failed: null, durationMs: null };
 const vitest = readJson("reports/vitest.json");
 const tsTests = vitest
   ? {
       total: vitest.numTotalTests ?? null,
       passed: vitest.numPassedTests ?? null,
       failed: vitest.numFailedTests ?? null,
-      durationMs: (() => {
-        const results = vitest.testResults ?? [];
-        const end = Math.max(...results.map((item) => item.endTime ?? 0), 0);
-        const start = vitest.startTime ?? 0;
-        return start && end > start ? Math.round(end - start) : null;
-      })()
+      durationMs: vitestDurationMs(vitest)
     }
-  : { total: null, passed: null, failed: null, durationMs: null };
+  : { ...emptyTests };
+
+const vitestWeb = readJson("reports/vitest-web.json");
+const webTests = vitestWeb
+  ? {
+      total: vitestWeb.numTotalTests ?? null,
+      passed: vitestWeb.numPassedTests ?? null,
+      failed: vitestWeb.numFailedTests ?? null,
+      durationMs: vitestDurationMs(vitestWeb)
+    }
+  : { ...emptyTests };
 
 const pytestXml = existsSync("reports/pytest.xml")
   ? readFileSync("reports/pytest.xml", "utf8")
@@ -115,10 +139,31 @@ const pythonTests = pytestSuiteTag
       failed: xmlAttribute(pytestSuiteTag, "failures") + xmlAttribute(pytestSuiteTag, "errors"),
       durationMs: Math.round(xmlAttribute(pytestSuiteTag, "time") * 1000)
     }
-  : { total: null, passed: null, failed: null, durationMs: null };
+  : { ...emptyTests };
+
+const playwrightXml = existsSync("reports/playwright/results.xml")
+  ? readFileSync("reports/playwright/results.xml", "utf8").replace(/\n/g, " ")
+  : null;
+const playwrightRootTag = playwrightXml ? /<testsuites\b[^>]*>/.exec(playwrightXml)?.[0] : null;
+const playwrightTotal = xmlAttribute(playwrightRootTag, "tests");
+const e2eTests =
+  playwrightRootTag && playwrightTotal !== null
+    ? {
+        total: playwrightTotal,
+        passed:
+          playwrightTotal -
+          xmlAttribute(playwrightRootTag, "failures") -
+          xmlAttribute(playwrightRootTag, "errors"),
+        failed:
+          xmlAttribute(playwrightRootTag, "failures") + xmlAttribute(playwrightRootTag, "errors"),
+        durationMs: Math.round(xmlAttribute(playwrightRootTag, "time") * 1000)
+      }
+    : { ...emptyTests };
 
 const sumMetric = (key) => {
-  const values = [tsTests[key], pythonTests[key]].filter((value) => value !== null);
+  const values = [tsTests[key], pythonTests[key], webTests[key], e2eTests[key]].filter(
+    (value) => value !== null
+  );
   return values.length ? values.reduce((sum, value) => sum + value, 0) : null;
 };
 
@@ -144,14 +189,17 @@ const tests = {
   failed: sumMetric("failed"),
   durationMs: sumMetric("durationMs") === null ? null : Math.round(sumMetric("durationMs")),
   ts: tsTests,
-  python: pythonTests
+  python: pythonTests,
+  web: webTests,
+  e2e: e2eTests
 };
 
 const coverage = {
   linesPct: combinedLines,
   branchesPct: combinedBranches,
   ts: tsCoverage,
-  python: pythonCoverage
+  python: pythonCoverage,
+  web: webCoverage
 };
 
 const checks = {

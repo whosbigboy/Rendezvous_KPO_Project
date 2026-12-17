@@ -11,6 +11,7 @@ const steps = [
   { name: "eslint", command: "npm", args: ["run", "lint:report"] },
   { name: "prettier", command: "npm", args: ["run", "format:check"] },
   { name: "vitest", command: "npm", args: ["run", "test:coverage"] },
+  { name: "web", command: "npm", args: ["run", "test:web:coverage"] },
   { name: "tsc", command: "npm", args: ["run", "build"] },
   { name: "backend", command: "node", args: ["scripts/run-backend-tests.mjs"] }
 ];

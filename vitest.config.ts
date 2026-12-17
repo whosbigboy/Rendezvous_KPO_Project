@@ -7,8 +7,9 @@ mkdirSync("reports", { recursive: true });
 
 export default defineConfig({
   test: {
-    // Веб-приложение тестируется своим Vitest внутри frontend/.
-    exclude: ["frontend/**", "node_modules/**", "dist/**"],
+    // Веб-приложение тестируется своим Vitest внутри frontend/, E2E — в Playwright.
+    include: ["src/**/*.test.ts"],
+    exclude: ["frontend/**", "e2e/**", "node_modules/**", "dist/**"],
     reporters: ["default", "json"],
     outputFile: { json: "reports/vitest.json" },
     coverage: {
