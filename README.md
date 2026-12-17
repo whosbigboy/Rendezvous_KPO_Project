@@ -47,13 +47,18 @@
 │   ├── Dockerfile
 │   └── pyproject.toml
 ├── frontend/                React-приложение (Vite, SPA)
+├── e2e/                     Playwright-сценарии пользователя (E2E-01…E2E-13)
 ├── src/domain/              TypeScript-реализация доменной логики
 ├── scripts/
 │   ├── ci/                  проверка сообщений коммитов в диапазоне
 │   ├── metrics/             сборщики метрик (сложность, Git, GitHub API)
+│   ├── reports/             сводный отчёт о тестировании и проверка трассируемости
 │   ├── quality.mjs          локальный аналог CI-пайплайна
+│   ├── test-all.mjs         единый прогон всех наборов тестов
 │   └── release-notes.mjs    генератор списка изменений для релиза
 ├── docs/metrics/            снимки метрик по этапам разработки
+├── docs/test-traceability.md  матрица «требование → тест»
+├── playwright.config.ts     конфигурация E2E (Chromium, отчёты в reports/playwright)
 ├── .github/workflows/       ci, release, metrics, (шаблоны issue/PR)
 ├── docker-compose.yml       окружение: PostgreSQL, backend и web (nginx + SPA)
 └── LAB5_REPORT.md           отчёт по лабораторной работе №5
@@ -68,17 +73,24 @@ npm run quality      # линтеры, тесты, сборка, метрики 
 
 Отдельные команды:
 
-| Команда                    | Что делает                                    |
-| -------------------------- | --------------------------------------------- |
-| `npm run lint`             | ESLint по TypeScript и скриптам               |
-| `npm run lint:report`      | ESLint с JSON-отчётом в `reports/eslint.json` |
-| `npm run format:check`     | проверка форматирования Prettier              |
-| `npm run test:coverage`    | Vitest + покрытие + JSON-отчёт                |
-| `npm run test:backend`     | Ruff, Radon и pytest с покрытием ветвей       |
-| `npm run build`            | компиляция TypeScript в `dist/`               |
-| `npm run metrics`          | сбор метрик в `reports/metrics.json`          |
-| `npm run metrics:summary`  | таблица метрик в формате Markdown             |
-| `npm run commitlint:range` | проверка сообщений коммитов в диапазоне       |
+| Команда                     | Что делает                                                  |
+| --------------------------- | ----------------------------------------------------------- |
+| `npm run lint`              | ESLint по TypeScript и скриптам                             |
+| `npm run lint:report`       | ESLint с JSON-отчётом в `reports/eslint.json`               |
+| `npm run format:check`      | проверка форматирования Prettier                            |
+| `npm run test:coverage`     | Vitest + покрытие + JSON-отчёт (домен TS)                   |
+| `npm run test:web:coverage` | Vitest web-приложения с покрытием и JUnit                   |
+| `npm run test:backend`      | Ruff, Radon и pytest с покрытием ветвей                     |
+| `npm run test:all`          | все наборы, E2E и сводный отчёт (`--no-e2e` — без браузера) |
+| `npm run e2e:up`            | поднять стек для E2E (`docker compose up --wait`)           |
+| `npm run e2e`               | Playwright-сценарии против стека                            |
+| `npm run e2e:down`          | остановить стек и удалить тома                              |
+| `npm run report:test`       | пересобрать `reports/test-report.html`                      |
+| `npm run report:open`       | открыть сводный отчёт в браузере                            |
+| `npm run build`             | компиляция TypeScript в `dist/`                             |
+| `npm run metrics`           | сбор метрик в `reports/metrics.json`                        |
+| `npm run metrics:summary`   | таблица метрик в формате Markdown                           |
+| `npm run commitlint:range`  | проверка сообщений коммитов в диапазоне                     |
 
 Веб-приложение (страницы: афиша, мероприятие, каталог организаторов, профиль организатора,
 личный кабинет, создание и редактирование встречи, уведомления, настройки):
@@ -115,6 +127,32 @@ docker compose up --build
 - `http://localhost:8000/docs` — Swagger UI;
 - в production-режиме (`ENVIRONMENT=production`) backend не стартует с секретом
   по умолчанию из кода, поэтому `SECRET_KEY` в `.env` обязателен.
+
+## Тестирование и отчёты
+
+Тесты разложены по уровням: модульные и HTTP-контрактные pytest (`unit`/`api`/`sql`),
+сценарные API-тесты SC-01…SC-10 (`scenario`), компонентные тесты React на Vitest
+и браузерные E2E-сценарии E2E-01…E2E-13 на Playwright против реального стека
+nginx + FastAPI + PostgreSQL.
+
+```bash
+npm run test:all                  # backend + domain + web + E2E + сводный отчёт
+npm run test:all -- --no-e2e      # быстрый прогон без подъёма стека
+npm run report:open               # открыть reports/test-report.html
+```
+
+| Отчёт                        | Где лежит                                   |
+| ---------------------------- | ------------------------------------------- |
+| Сводка по наборам и покрытию | `reports/test-report.html` (`.md`, `.json`) |
+| Покрытие Python (HTML)       | `reports/htmlcov-python/index.html`         |
+| Покрытие web (HTML)          | `reports/coverage-web/index.html`           |
+| Покрытие домена TS (HTML)    | `coverage/index.html`                       |
+| Playwright HTML + JUnit      | `reports/playwright/html/`, `results.xml`   |
+| Трассируемость требований    | `docs/test-traceability.md`                 |
+
+`npm run test:all` сам поднимает и гасит docker compose для E2E; в CI эти шаги
+выполняет отдельный job `e2e`, а job `metrics` собирает отчёт, проверяет
+трассируемость и публикует артефакт `test-reports`.
 
 ## API (текущее состояние)
 
