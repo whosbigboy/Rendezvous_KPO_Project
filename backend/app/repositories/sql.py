@@ -416,6 +416,12 @@ class SqlNotificationRepository:
         self._session.flush()
         return notification
 
+    def delete(self, notification_id: UUID) -> None:
+        row = self._session.get(NotificationRow, str(notification_id))
+        if row is not None:
+            self._session.delete(row)
+            self._session.flush()
+
     def list_by_user(self, user_id: UUID, *, limit: int = 50) -> list[Notification]:
         rows = self._session.scalars(
             select(NotificationRow)

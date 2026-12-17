@@ -1,5 +1,5 @@
 from dataclasses import replace
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -237,6 +237,15 @@ def read_notification(
     return NotificationResponse.model_validate(service.mark_read(user.id, notification_id))
 
 
+@router.delete("/me/notifications/{notification_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_notification(
+    notification_id: UUID,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[NotificationService, Depends(get_notification_service)],
+) -> None:
+    service.delete(user.id, notification_id)
+
+
 def _published_count(events: EventRepository, user_id: UUID) -> int:
     return sum(
         1 for event in events.list_by_organizer(user_id) if event.status is EventStatus.PUBLISHED
@@ -256,6 +265,9 @@ def _organizer_card(
     )
 
 
+OrganizerSort = Literal["popular", "events", "name_asc", "name_desc"]
+
+
 @router.get("/organizers", response_model=Page[OrganizerResponse])
 def list_organizers(
     users: Annotated[UserRepository, Depends(get_user_repository)],
@@ -264,22 +276,45 @@ def list_organizers(
     viewer: Annotated[User | None, Depends(get_optional_user)],
     q: Annotated[str | None, Query(description="Поиск по имени")] = None,
     subscribed: Annotated[bool, Query(description="Только мои подписки")] = False,
+    exclude_subscribed: Annotated[
+        bool, Query(description="Не показывать авторов, на которых я подписан")
+    ] = False,
+    sort: Annotated[
+        OrganizerSort,
+        Query(
+            description=(
+                "Порядок: popular — по числу подписчиков, events — по числу мероприятий, "
+                "name_asc / name_desc — по алфавиту"
+            )
+        ),
+    ] = "popular",
     limit: Limit = 9,
     offset: Offset = 0,
 ) -> Page[OrganizerResponse]:
-    """Каталог авторов: все с опубликованными встречами или только мои подписки."""
+    """Каталог авторов: популярность — по числу подписчиков, порядок не зависит от моих подписок."""
+    followed: set[UUID] = set()
+    if viewer is not None:
+        followed = {item.organizer_id for item in subscriptions.list_by_follower(viewer.id)}
     if subscribed:
         if viewer is None:
             raise UnauthorizedError("Authentication required")
-        followed = {item.organizer_id for item in subscriptions.list_by_follower(viewer.id)}
         authors = [user for user in users.list() if user.id in followed]
     else:
         authors = [user for user in users.list() if _published_count(events, user.id) > 0]
+        if exclude_subscribed:
+            authors = [user for user in authors if user.id not in followed]
     if q and q.strip():
         needle = q.strip().casefold()
         authors = [user for user in authors if needle in user.name.casefold()]
     cards = [_organizer_card(user, events, subscriptions) for user in authors]
-    ordered = sorted(cards, key=lambda card: (-card.followers_count, card.name))
+    if sort == "events":
+        ordered = sorted(cards, key=lambda card: (-card.events_count, card.name.casefold()))
+    elif sort == "name_asc":
+        ordered = sorted(cards, key=lambda card: card.name.casefold())
+    elif sort == "name_desc":
+        ordered = sorted(cards, key=lambda card: card.name.casefold(), reverse=True)
+    else:
+        ordered = sorted(cards, key=lambda card: (-card.followers_count, card.name.casefold()))
     return paginate(ordered, limit, offset)
 
 

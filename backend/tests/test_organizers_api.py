@@ -90,3 +90,54 @@ def test_subscribed_scope_returns_only_followed_authors(client: TestClient) -> N
     assert [card["id"] for card in followed] == [anna["user"]["id"]]
     assert empty == []
     assert guest.status_code == 401
+
+
+def _author(client: TestClient, email: str, name: str, events_count: int) -> dict:
+    author = register(client, email=email, name=name)
+    for index in range(events_count):
+        event = create_event(client, bearer(author), title=f"{name} #{index}", capacity=5)
+        publish(client, event["id"], bearer(author))
+    return author
+
+
+def test_organizers_sort_modes(client: TestClient) -> None:
+    anna = _author(client, "anna@example.com", "Анна", events_count=3)
+    boris = _author(client, "boris@example.com", "Борис", events_count=1)
+    _author(client, "vera@example.com", "Вера", events_count=2)
+    for email, author in (
+        ("fan1@example.com", boris),
+        ("fan2@example.com", boris),
+        ("fan3@example.com", anna),
+    ):
+        fan = register(client, email=email)
+        client.put(f"/api/users/{author['user']['id']}/subscription", headers=bearer(fan))
+
+    def names(query: str = "") -> list[str]:
+        cards = client.get(f"/api/users/organizers{query}").json()["items"]
+        return [card["name"] for card in cards]
+
+    assert names() == ["Борис", "Анна", "Вера"]
+    assert names("?sort=events") == ["Анна", "Вера", "Борис"]
+    assert names("?sort=name_asc") == ["Анна", "Борис", "Вера"]
+    assert names("?sort=name_desc") == ["Вера", "Борис", "Анна"]
+    assert client.get("/api/users/organizers?sort=unknown").status_code == 422
+
+
+def test_exclude_subscribed_skips_followed_authors(client: TestClient) -> None:
+    anna = _author(client, "anna@example.com", "Анна", events_count=1)
+    boris = _author(client, "boris@example.com", "Борис", events_count=1)
+    vera = _author(client, "vera@example.com", "Вера", events_count=1)
+    fan = register(client, email="fan@example.com", name="Фанат")
+    client.put(f"/api/users/{anna['user']['id']}/subscription", headers=bearer(fan))
+    client.put(f"/api/users/{vera['user']['id']}/subscription", headers=bearer(fan))
+
+    all_cards = client.get("/api/users/organizers").json()["items"]
+    for_fan = client.get("/api/users/organizers", headers=bearer(fan)).json()["items"]
+    next_cards = client.get(
+        "/api/users/organizers?exclude_subscribed=true", headers=bearer(fan)
+    ).json()["items"]
+    guest_next = client.get("/api/users/organizers?exclude_subscribed=true").json()["items"]
+
+    assert [card["id"] for card in for_fan] == [card["id"] for card in all_cards]
+    assert [card["id"] for card in next_cards] == [boris["user"]["id"]]
+    assert len(guest_next) == 3

@@ -11,6 +11,8 @@ class NotificationRepository(Protocol):
 
     def save(self, notification: Notification) -> Notification: ...
 
+    def delete(self, notification_id: UUID) -> None: ...
+
     def list_by_user(self, user_id: UUID, *, limit: int = 50) -> list[Notification]: ...
 
     def count_unread(self, user_id: UUID) -> int: ...
@@ -34,6 +36,9 @@ class InMemoryNotificationRepository:
             raise KeyError(notification.id)
         self._notifications[notification.id] = notification
         return notification
+
+    def delete(self, notification_id: UUID) -> None:
+        self._notifications.pop(notification_id, None)
 
     def list_by_user(self, user_id: UUID, *, limit: int = 50) -> list[Notification]:
         items = [item for item in self._notifications.values() if item.user_id == user_id]

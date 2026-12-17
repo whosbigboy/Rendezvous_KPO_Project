@@ -26,9 +26,7 @@ target_metadata = Base.metadata
 def _database_url() -> str:
     url = os.getenv("ALEMBIC_DATABASE_URL") or settings.database_url
     if not url:
-        raise RuntimeError(
-            "Set DATABASE_URL or ALEMBIC_DATABASE_URL before running migrations"
-        )
+        raise RuntimeError("Set DATABASE_URL or ALEMBIC_DATABASE_URL before running migrations")
     return url.replace("+asyncpg", "+psycopg")
 
 

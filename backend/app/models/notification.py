@@ -6,6 +6,8 @@ from uuid import UUID, uuid4
 
 class NotificationKind(StrEnum):
     EVENT_PUBLISHED = "event_published"
+    EVENT_LIKED = "event_liked"
+    EVENT_BOOKED = "event_booked"
 
 
 @dataclass
