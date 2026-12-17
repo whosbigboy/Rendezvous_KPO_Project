@@ -13,6 +13,8 @@ from app.repositories.event_repository import InMemoryEventRepository
 from app.repositories.subscription_repository import InMemorySubscriptionRepository
 from app.repositories.user_repository import InMemoryUserRepository
 
+pytestmark = pytest.mark.unit
+
 
 def make_event(**overrides) -> Event:
     payload = {

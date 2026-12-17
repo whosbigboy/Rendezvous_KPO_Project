@@ -3,9 +3,12 @@
 Все списочные эндпоинты отвечают конвертом {items, total, limit, offset}.
 """
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.helpers import bearer, create_event, future, publish, register
+
+pytestmark = pytest.mark.api
 
 
 def _published(client: TestClient, author: dict, title: str, **overrides) -> dict:

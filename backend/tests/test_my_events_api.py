@@ -1,8 +1,11 @@
 """Личный кабинет: все свои встречи (черновики первыми) и счётчики статусов."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.helpers import VISITOR_EMAIL, bearer, create_event, future, publish, register
+
+pytestmark = pytest.mark.api
 
 
 def test_my_events_lists_drafts_first_and_includes_cancelled(client: TestClient) -> None:

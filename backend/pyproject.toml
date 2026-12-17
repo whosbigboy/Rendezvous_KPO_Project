@@ -41,6 +41,12 @@ select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "--cov=app --cov-branch --cov-report=term-missing --cov-fail-under=85"
+markers = [
+    "unit: модульные тесты сервисов, репозиториев и конфигурации",
+    "api: HTTP-контракт через TestClient на in-memory репозиториях",
+    "sql: SQL-репозитории на SQLite и миграции Alembic",
+    "scenario: сквозные пользовательские сценарии",
+]
 
 [tool.coverage.run]
 branch = true

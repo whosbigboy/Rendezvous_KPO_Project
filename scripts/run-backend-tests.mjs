@@ -32,6 +32,7 @@ const steps = [
       "--cov-report=term-missing",
       "--cov-report=json:../reports/coverage-python.json",
       "--cov-report=xml:../reports/coverage-python.xml",
+      "--cov-report=html:../reports/htmlcov-python",
       "--junitxml=../reports/pytest.xml"
     ]
   }

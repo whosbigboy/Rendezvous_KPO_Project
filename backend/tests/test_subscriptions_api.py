@@ -1,6 +1,9 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.helpers import VISITOR_EMAIL, bearer, register
+
+pytestmark = pytest.mark.api
 
 
 def test_subscribe_and_list(client: TestClient) -> None:

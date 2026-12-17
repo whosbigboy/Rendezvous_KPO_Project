@@ -1,8 +1,11 @@
 """Лайки: идемпотентность, счётчик и личный список понравившегося."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.helpers import VISITOR_EMAIL, bearer, create_event, publish, register
+
+pytestmark = pytest.mark.api
 
 
 def test_like_is_idempotent_and_counted(client: TestClient) -> None:

@@ -2,6 +2,8 @@ import pytest
 
 from app.core.config import DEFAULT_SECRET_KEY, Settings
 
+pytestmark = pytest.mark.unit
+
 
 def test_production_requires_a_unique_secret() -> None:
     with pytest.raises(RuntimeError, match="SECRET_KEY"):

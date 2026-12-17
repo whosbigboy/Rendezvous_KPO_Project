@@ -1,6 +1,9 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.helpers import ORGANIZER_EMAIL, PASSWORD, bearer, create_event, publish, register
+
+pytestmark = pytest.mark.api
 
 
 def test_health_check(client: TestClient) -> None:

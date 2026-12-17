@@ -1,8 +1,11 @@
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.helpers import VISITOR_EMAIL, bearer, create_event, future, publish, register
+
+pytestmark = pytest.mark.api
 
 
 def test_create_event_requires_authentication(client: TestClient) -> None:

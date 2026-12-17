@@ -4,9 +4,12 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.helpers import VISITOR_EMAIL, bearer, create_event, publish, register
+
+pytestmark = pytest.mark.api
 
 
 def _follow(client: TestClient, follower: dict, organizer: dict) -> None:

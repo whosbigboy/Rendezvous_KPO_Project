@@ -36,6 +36,8 @@ from app.repositories.sql import (
 )
 from app.services.errors import ConflictError
 
+pytestmark = pytest.mark.sql
+
 
 @pytest.fixture
 def session() -> Session:

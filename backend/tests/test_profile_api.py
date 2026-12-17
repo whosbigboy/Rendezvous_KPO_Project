@@ -1,8 +1,11 @@
 """Правка профиля: меняется только имя, роль из профиля ушла."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.helpers import bearer, create_event, register
+
+pytestmark = pytest.mark.api
 
 
 def test_update_name(client: TestClient) -> None:

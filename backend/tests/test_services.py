@@ -25,6 +25,8 @@ from app.services.errors import (
 from app.services.event_service import EventService
 from app.services.subscription_service import SubscriptionService
 
+pytestmark = pytest.mark.unit
+
 
 def make_user(email: str = "o@example.com") -> User:
     return User(email=email, name="Тест", password_hash=hash_password("secret123"))

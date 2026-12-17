@@ -1,8 +1,11 @@
 """Карточки организаторов для афиши: счётчики встреч и подписчиков."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.helpers import VISITOR_EMAIL, bearer, create_event, publish, register
+
+pytestmark = pytest.mark.api
 
 
 def test_organizers_list_counts_published_events(client: TestClient) -> None:

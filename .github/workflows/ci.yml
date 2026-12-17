@@ -116,6 +116,7 @@ jobs:
             --cov-report=term-missing \
             --cov-report=xml:../reports/coverage-python.xml \
             --cov-report=json:../reports/coverage-python.json \
+            --cov-report=html:../reports/htmlcov-python \
             --junitxml=../reports/pytest.xml
       - name: Upload quality reports
         if: always()
